@@ -1,0 +1,444 @@
+================================================================================
+GIKFix — COMPLETE PROJECT VIVA & DEMO PREPARATION GUIDE (CS325 SWE)
+================================================================================
+Course:      CS325 Software Engineering (Instructor: Dr. Farah Saeed)
+Institute:   Ghulam Ishaq Khan Institute (GIKI)
+Team:        1. Muhammad Sudais Khan (2024471) — Team Lead | Sub-Agent: TicketOpsSubAgent
+             2. Muhammad Abdullah Saleem (2024329) — AI, RAG, Tools & MCP | Sub-Agent: RAGSupportSubAgent
+             3. Ezaan Ul Hassan (2024163) — YOLO11 Vision, Skills & NLP | Sub-Agent: VisionTriageSubAgent
+Reference:   20261204_Project.docx (Project, Presentation & Submission Rules)
+Dates:       Presentations start: Dec 21, 2026 (Max 10 minutes; all members present)
+             GitHub.io Webpage + <=2 min Video Deadline: Dec 26, 2026
+================================================================================
+
+
+--------------------------------------------------------------------------------
+SECTION 1: REQUIREMENT-BY-REQUIREMENT CHECKLIST (FROM 20261204_Project.docx)
+--------------------------------------------------------------------------------
+Every single requirement in 20261204_Project.docx is implemented and live-demoable:
+
+[1] CHAT WINDOW
+    - Where in UI:  Bottom-right floating chat bubble (💬) on every screen.
+    - How it works: Multiturn conversation history, quick troubleshooting pills
+                    (Wi-Fi, Power Tripped, Geyser, Lost Key), drag-and-drop or
+                    📷 photo upload, YOLO detection chips, collapsible Agent
+                    Trace pills, and 1-click "Auto-Submit Formal Ticket".
+    - Code files:   static/index.html, static/app.js, backend/routes.py
+                    (POST /api/ai/chat), ai/gemini_agent.py, ai/subagents.py.
+
+[2] TOOL CALLING
+    - Where in UI:  AI tab -> "Structured Tool Calling" card, AND called
+                    automatically by Gemini 3.8 Flash / Sub-Agents during chat.
+    - 6 Tools:      1. classify_complaint    (NLP department routing)
+                    2. prioritize_complaint  (urgency score + SLA tier)
+                    3. lookup_ticket         (live SQLite ticket lookup)
+                    4. list_available_workers(duty technician availability)
+                    5. search_knowledge_base (TF-IDF RAG retrieval)
+                    6. create_ticket         (formal ticket creation)
+    - Endpoints:    GET /api/tools, POST /api/tools/call
+    - Code files:   ai/tools.py, ai/gemini_agent.py (functionDeclarations ->
+                    functionCall -> functionResponse multi-round loop).
+
+[3] MCP (MODEL CONTEXT PROTOCOL — JSON-RPC 2.0)
+    - Where in UI:  AI tab -> "MCP Server (JSON-RPC 2.0)" card.
+    - Transports:   1. stdio transport:  python mcp_server.py
+                    2. HTTP JSON-RPC:    POST /api/mcp (plus GET /api/mcp/info)
+    - Methods:      initialize, tools/list, tools/call, resources/list,
+                    resources/read, prompts/list, prompts/get.
+    - Code file:    mcp_server.py (wraps the same GIKFix tools, campus KB
+                    resources, and triage prompts into standard MCP protocol).
+
+[4] RAG PIPELINE (RETRIEVAL-AUGMENTED GENERATION)
+    - Where in UI:  AI tab -> "RAG Pipeline (TF-IDF + Citations)" card, AND
+                    automatically invoked in Chat Window.
+    - Sources:      1. Curated GIKI Knowledge Base (Eduroam PEAP, 1000W MCB
+                       room breaker reset, winter geyser schedule, pumping
+                       cycles, hostel lockout SOP).
+                    2. Campus Maintenance SOP Policies.
+                    3. All 6 declarative skills/*/SKILL.md documents.
+                    4. Live resolved SQLite tickets (institutional memory!).
+    - Algorithm:    Pure-Python TF-IDF vectorization + cosine similarity
+                    ranking returning top-k cited excerpts with scores.
+    - Endpoints:    GET /api/rag/sources, POST /api/rag/query
+    - Code file:    ai/rag.py.
+
+[5] SKILLS (DECLARATIVE PROCEDURAL SOPs)
+    - Where in UI:  AI tab -> "Skills, Sub-Agents & YOLO Vision" card.
+    - 6 Skills:     skills/wifi-triage/SKILL.md
+                    skills/electrical-hazard/SKILL.md
+                    skills/plumbing-geyser/SKILL.md
+                    skills/hostel-lockout/SKILL.md
+                    skills/vision-inspection/SKILL.md
+                    skills/ticket-escalation/SKILL.md
+    - How it works: Dynamically parsed from Markdown YAML frontmatter +
+                    instructions by ai/skills.py, matched by keywords or
+                    YOLO labels, and injected into sub-agent prompts.
+    - Endpoints:    GET /api/skills, POST /api/skills/run.
+
+[6] SUB-AGENTS (MULTI-AGENT ORCHESTRATION)
+    - Where in UI:  AI tab -> click "Sub-Agents", AND shown live inside every
+                    chat reply's collapsible "Agent Trace" drawer.
+    - Orchestrator: GIKFixOrchestrator (ai/subagents.py) coordinates 3 member-owned
+                    sub-agents (+ fallback TriageSubAgent):
+                    1. TicketOpsSubAgent    [Member 1: Muhammad Sudais Khan]
+                       -> Live SQLite ticket status lookup & dispatch checks.
+                    2. RAGSupportSubAgent   [Member 2: Muhammad Abdullah Saleem]
+                       -> Grounded TF-IDF self-help with campus KB citations.
+                    3. VisionTriageSubAgent [Member 3: Ezaan Ul Hassan]
+                       -> Auto-triggered on image upload; consumes trained
+                          YOLO11 detections + image + text.
+    - Endpoint:     GET /api/ai/subagents.
+
+[EXTRA STANDOUT FEATURES FOR HIGH MARKS]
+  * Custom-Trained YOLO11 Maintenance Detector (vision/models/gikfix_maintenance_yolo.pt)
+    trained on 8 campus fault classes: burning_socket, water_leakage,
+    exposed_wiring, broken_furniture, broken_light, wifi_router_fault,
+    geyser_fault, wall_seepage. Sample demo images are ready in:
+    vision/sample_fault_images/
+  * One-Prompt Autonomous AI Formal Complaint Writer (ai/complaint_writer.py):
+    Type ANY short prompt (e.g. "socket burning in my room") -> AI formally
+    writes the Title & Description, extracts location override or uses your DB
+    default, checks duplicates, and submits automatically in 1 click!
+  * Student & Admin Default Locations + Editable Cross-Building Overrides
+    (Hostel + Room for Students; Faculty Building + Office for Admins) with
+    Saved Default vs Custom Override badges & Profile Settings (PUT /api/profile).
+  * Separate Standard Form & Image Complaint Flows, Real-DB Stats Section,
+    Dev/QA Test Console, Olive Green Liquid Glass UI (Light & Dark), and full
+    GIKI building coverage (Hostels 1-12, New Academic Block, FCSE, FMCE, FME,
+    FEE, FES, MGS, Administration Block, Academic Block, Brabers, Library).
+
+
+--------------------------------------------------------------------------------
+SECTION 2: HOW TO START EVERYTHING BEFORE THE DEMO
+--------------------------------------------------------------------------------
+1. Open PowerShell in the project folder:
+   cd "C:\Study\freshie\GIKFix (2)\GIKFix"
+
+2. (Optional) Verify all 35+ automated tests pass:
+   python tests/run_all_tests.py
+
+3. Start the GIKFix server:
+   python run.py
+
+4. Open the app in browser:
+   http://127.0.0.1:8000
+
+5. Open presentation slides in another tab (or double-click view_slides.bat):
+   slides.html   (Press N for speaker notes, F for fullscreen, click 10:00 timer)
+
+6. Seeded Demo Accounts (ALL use password: 123456):
+   - Student:  2024471    (Default: Hostel 8, Room 112)
+   - Admin:    ADMIN-01   (Default: Administration Block, Office Estate-01)
+   - Faculty:  FAC-301    (Default: FCSE, Office F-301)
+   - Staff:    STAFF-105  (Default: Central Library, Office LIB-105)
+   - Worker:   WORKER-E1  (Electrical) | WORKER-P1 (Plumbing) | WORKER-IT1 (IT)
+
+
+--------------------------------------------------------------------------------
+SECTION 3: 10-MINUTE PRESENTATION & LIVE DEMO SCRIPT (EVERY MEMBER PRESENTS)
+--------------------------------------------------------------------------------
+Target Total Time: 9 minutes 30 seconds (leaves 30s buffer under 10-min limit).
+
+[0:00 - 1:15] SLIDES 1-2 — Muhammad Sudais Khan (Team Lead)
+  - Introduce the 3 team members & GIKFix vision.
+  - State the real GIKI problem (paper slips, 24h+ triage, FIFO hazard blindness)
+    and measurable goals (85.19% NLP accuracy, <1h Critical SLA, 38.5% deflection).
+
+[1:15 - 3:45] SLIDES 3, 4, 6 + LIVE DEMO 1 — Muhammad Sudais Khan (2024471)
+  - Briefly show the Home Page & Apple Liquid Glass UI.
+  - Switch to browser (http://127.0.0.1:8000):
+    1. Show "Create Account" Student (Hostel + Room) vs Admin (Faculty Building + Office).
+    2. Sign in as Student 2024471 -> show header default "Hostel 8, Room 112".
+    3. Open "Submit Complaint" -> point out "Using Saved Default" badge.
+    4. Switch location scope to Faculty Building -> FCSE Lab 2 -> point out
+       instant "Custom Location Override" badge & submit.
+    5. Click the created card to open the Slide-Over Detail Drawer, then open
+       "Stats" to show real SQLite Hostel vs Faculty and Default vs Override charts.
+
+[3:45 - 6:30] SLIDES 5, 7 + LIVE DEMO 2 — Muhammad Abdullah Saleem (2024329)
+  - Present the 6 required AI pillars from 20261204_Project.docx.
+  - Switch to browser:
+    1. Open "AI" tab -> type ONE casual prompt: "burning socket in my room" ->
+       click "Auto-Write & Submit Complaint" -> show AI automatically wrote
+       formal title + formal description, resolved Hostel 8 Room 112, set
+       Critical 1h SLA, and dispatched the ticket!
+    2. Open bottom-right Chat Window -> click "Power Tripped" pill -> show RAG
+       retrieving GIKI's 1000W MCB policy with citations + Agent Trace pills.
+    3. In AI tab -> click "Lookup Ticket" in Tool Calling, then click
+       "tools/list" and "resources/list" in MCP JSON-RPC 2.0 card.
+
+[6:30 - 9:15] SLIDES 8, 9, 10 + LIVE DEMO 3 — Ezaan Ul Hassan (2024163)
+  - Explain custom YOLO11 training (8 GIKI fault classes), Sub-Agents, Skills,
+    and the 210-complaint NLP benchmark.
+  - Switch to browser:
+    1. Open "Submit via Image" -> drag-and-drop:
+       vision\sample_fault_images\water_leakage_sample.png
+       (or burning_socket_sample.png).
+    2. Watch trained YOLO11 detect "water_leakage" with confidence + bounding
+       box -> VisionTriageSubAgent auto-fills formal title, formal description,
+       Plumbing category, and Critical priority -> Dispatch!
+    3. In AI tab -> click "Hazard Skill", "Sub-Agents", and "YOLO Status".
+    4. Open "Test" (QA Console) -> click "Ping API & DB Health" and "Run Live Checks".
+    5. Log in as WORKER-E1 -> show Worker Work Orders queue & status transition.
+
+[9:15 - 9:30] SLIDE 12 — Team Wrap-Up
+  - Confirm GitHub.io webpage + <= 2-minute walkthrough video readiness (Dec 26).
+  - Open floor for Viva questions.
+
+
+--------------------------------------------------------------------------------
+SECTION 4: HOW EACH COMPONENT WORKS INTERNALLY (QUICK TECHNICAL EXPLANATION)
+--------------------------------------------------------------------------------
+1. ZERO-DEPENDENCY CORE + OPTIONAL TRAINED YOLO11
+   - Core web server (backend/server.py) uses Python's built-in http.server +
+     ThreadingMixIn so multiple browser tabs/requests run concurrently.
+   - Database (backend/db.py) uses SQLite3 with foreign keys, PBKDF2-HMAC-SHA256
+     password hashing (100,000 iterations + unique 16-byte random salt per user),
+     and idempotent _migrate_schema() startup migrations.
+   - Vision (vision/yolo_detector.py) lazy-loads our custom-trained YOLO11 model
+     (vision/models/gikfix_maintenance_yolo.pt) only when an image is analyzed,
+     and gracefully degrades without crashing if ultralytics isn't installed.
+
+2. CUSTOM YOLO11 TRAINING (vision/train_maintenance_yolo.py)
+   - Base architecture: Ultralytics YOLO11n (transfer learning from yolo11n.pt).
+   - 8 custom maintenance classes:
+     0: burning_socket    -> Electrical, Safety Hazard, Critical (1h SLA)
+     1: water_leakage     -> Plumbing, Plumbing, Critical (1h SLA)
+     2: exposed_wiring    -> Electrical, Safety Hazard, Critical (1h SLA)
+     3: broken_furniture  -> Hostel, Hostel & Furniture, Medium (24h SLA)
+     4: broken_light      -> Electrical, Lighting, Medium (24h SLA)
+     5: wifi_router_fault -> IT, IT & Network, High (4h SLA)
+     6: geyser_fault      -> Plumbing, Hot Water / Geyser, High (4h SLA)
+     7: wall_seepage      -> Hostel, Hostel & Furniture, High (4h SLA)
+   - Verified Training Results (14 epochs, CPU, 29.4 ms/image):
+     Precision: 97.9% | Recall: 100.0% | mAP@50: 100.0% | mAP@50-95: 94.5%
+     Live demo sample verification: 8/8 classes detected (burning_socket 98%,
+     water_leakage 99%, wifi_router_fault 97%, broken_furniture 97%, etc.).
+   - Training metrics are saved in vision/models/training_metrics.json and
+     exposed live via GET /api/vision/status.
+
+3. ONE-PROMPT AUTONOMOUS COMPLAINT WRITER (ai/complaint_writer.py)
+   - User only supplies a short informal prompt (e.g., "water leaking in Hostel 5").
+   - Step A: extract_location_from_prompt() scans for hostel/room or faculty
+     building aliases (FCSE, FEE, Library, Admin Block); if none is mentioned,
+     it automatically uses the logged-in user's saved DB default location.
+   - Step B: Hybrid NLP router + domain fault matcher classifies department,
+     category, affected occupancy, and urgency/SLA.
+   - Step C: Gemini 3.8 Flash JSON mode (or deterministic formal composer offline)
+     writes a formal administrative Title and structured formal Description.
+   - Step D: Duplicate detector checks existing SQLite tickets, and
+     POST /api/ai/prompt-submit can dispatch the ticket in one single click.
+
+4. HYBRID NLP ROUTER & MULTI-FACTOR PRIORITIZATION
+   - ai/nlp_router.py uses Multinomial Naive Bayes with TF-IDF sublinear term
+     weighting + n-grams trained on 210 curated GIKI complaints (85.19% holdout
+     accuracy). If confidence < 0.60 or margin < 0.12, it sets flagged_for_review=1
+     so Admins manually verify instead of misrouting.
+   - ai/prioritization.py computes S in [0, 100]:
+     S = min(100, w_u*Urgency + w_i*Impact + w_l*Location + Hazard + Recurring)
+     Life-safety hazards (sparking, burning, shock, gas leak, flooding) trigger
+     an automatic Critical override (Score >= 80, 1-hour SLA).
+
+
+--------------------------------------------------------------------------------
+SECTION 5: 25+ HIGH-PROBABILITY VIVA QUESTIONS & CRISP MODEL ANSWERS
+--------------------------------------------------------------------------------
+
+--- A. CS325 MANDATORY AI ARCHITECTURE QUESTIONS ---
+
+Q1. What is the difference between Tool Calling and MCP in your project?
+A:  Tool Calling (ai/tools.py) is how our LLM (Gemini 3.8 Flash) invokes local
+    Python functions during a conversation using Gemini's `functionDeclarations`
+    -> `functionCall` -> `functionResponse` loop.
+    MCP (mcp_server.py) is an open, standardized JSON-RPC 2.0 protocol (Model
+    Context Protocol) that exposes those same tools, plus readable resources
+    (campus KB, analytics) and reusable prompts, to ANY external MCP client
+    (like Claude Desktop, VS Code, or our HTTP bridge POST /api/mcp) over stdio
+    or HTTP without tight coupling.
+
+Q2. How does your RAG pipeline work, and why didn't you just put everything in
+    the system prompt?
+A:  Our RAG pipeline (ai/rag.py) indexes 4 live sources—campus KB articles,
+    SOP policies, all 6 SKILL.md files, and resolved SQLite tickets—into a
+    pure-Python TF-IDF vector index. For each query, it computes cosine
+    similarity and retrieves only the top-k relevant chunks with citations.
+    Unlike a static system prompt, RAG scales dynamically as new resolved
+    tickets enter SQLite, reduces token cost, prevents hallucinations, and
+    provides verifiable source citations.
+
+Q3. What are Skills in GIKFix, and how are they different from Tools or RAG?
+A:  Tools perform executable actions/lookups (e.g., lookup_ticket). RAG
+    retrieves factual reference snippets. Skills (skills/*/SKILL.md) are
+    declarative procedural SOP playbooks (markdown files with YAML metadata,
+    trigger keywords, and step-by-step safety rules like electrical-hazard or
+    wifi-triage). Separating Skills into SKILL.md files means campus admins can
+    update maintenance procedures without editing Python code.
+
+Q4. Why did you use Sub-Agents instead of one giant monolithic prompt?
+A:  Each maintenance task needs different context and behavior. Our
+    GIKFixOrchestrator (ai/subagents.py) routes each request to a specialized
+    sub-agent:
+    - VisionTriageSubAgent (handles YOLO detections + images)
+    - TicketOpsSubAgent (live SQLite ticket lookups)
+    - RAGSupportSubAgent (self-help deflection with KB citations)
+    - TriageSubAgent (NLP routing, hazard priority, formal complaint drafting)
+    This improves accuracy, keeps prompts focused, and gives us an inspectable
+    Agent Trace in the UI showing which sub-agent, skills, and tools ran.
+
+Q5. What happens during the live demo if internet is slow or GEMINI_API_KEY is
+    not set?
+A:  GIKFix is designed with 100% graceful offline fallback! Every single feature
+    — NLP routing (85.19% TF-IDF/Naive Bayes), Multi-factor prioritization,
+    TF-IDF RAG citations, 6 Tools, MCP JSON-RPC 2.0, 6 Skills, 4 Sub-Agents,
+    One-Prompt Formal Complaint Writer, and local CPU YOLO11 — runs locally
+    with zero cloud outage risk. When GEMINI_API_KEY is configured, Gemini 3.8
+    Flash seamlessly upgrades generation & multimodal reasoning.
+
+Q6. How does the Chat Window handle multiturn context and ticket escalation?
+A:  The frontend maintains `chatHistory` and sends recent user/model turns to
+    POST /api/ai/chat. If RAG solves the issue (e.g., MCB reset), it logs
+    `resolved_without_ticket=1` in `chat_logs` for deflection KPI tracking
+    (38.5%). If it's a physical fault, the sub-agent composes a formal complaint
+    and renders both "Auto-Submit Formal Ticket" (1-click dispatch) and
+    "Review in Form".
+
+--- B. CUSTOM YOLO11 VISION & ONE-PROMPT AI QUESTIONS ---
+
+Q7. How did you train YOLO for GIKFix, and what classes does it detect?
+A:  We fine-tuned Ultralytics YOLO11n (starting from pretrained yolo11n.pt
+    weights) using vision/train_maintenance_yolo.py on an 8-class GIKI campus
+    maintenance dataset: burning_socket, water_leakage, exposed_wiring,
+    broken_furniture, broken_light, wifi_router_fault, geyser_fault, and
+    wall_seepage. Best weights are exported to
+    vision/models/gikfix_maintenance_yolo.pt and auto-loaded by YOLODetector.
+
+Q8. Explain the end-to-end flow when a user uploads a photo of a burning socket.
+A:  1. Client validates MIME type and 8 MB limit and sends base64 to
+       POST /api/vision/analyze.
+    2. save_uploaded_image() stores the file in uploads/.
+    3. YOLODetector runs CPU inference with gikfix_maintenance_yolo.pt and
+       returns bounding boxes + label `burning_socket` + confidence.
+    4. _infer_fault_profile() maps `burning_socket` to Electrical / Safety
+       Hazard / Critical (1h SLA) + formal description template.
+    5. VisionTriageSubAgent combines detections + `vision-inspection` skill +
+       RAG context and auto-populates the Image Complaint form.
+
+Q9. How can your YOLO model be improved further for campus-wide deployment?
+A:  Because vision/train_maintenance_yolo.py uses standard Ultralytics YOLO
+    directory layout (vision/dataset/images/train & val + data.yaml), campus
+    technicians can add real labeled hostel photos into the dataset folders
+    and re-run the same training script to continuously boost real-world mAP.
+
+Q10. How does the One-Prompt Autonomous Complaint Writer work when a user just
+     types "water leaking in Hostel 5"?
+A:   POST /api/ai/draft and POST /api/ai/prompt-submit call
+     compose_formal_complaint() in ai/complaint_writer.py. It parses location
+     entities ("Hostel 5" -> override, or falls back to the user's DB default),
+     classifies department & severity, writes a formal administrative title and
+     structured description (Issue, Risk Assessment, Requested Action), scans
+     SQLite for duplicate tickets, and either previews or immediately creates
+     the ticket in one click.
+
+--- C. DATABASE, DEFAULT LOCATIONS, OVERRIDES & RBAC QUESTIONS ---
+
+Q11. How do Student and Admin default locations work with manual overrides?
+A:   The `users` table stores `hostel`, `room_number`, `faculty_building`, and
+     `office_number`. On login or profile fetch (/api/auth/me), this metadata
+     auto-fills both the Standard and Image complaint forms (Hostel+Room for
+     Students; Faculty Building+Office for Admins). All location controls stay
+     enabled so any user can report an issue in another building; the backend
+     compares the submitted location against the user's DB profile and persists
+     `is_custom_location` (0 = Saved Default, 1 = Custom Override), shown as
+     badges on cards and aggregated in the Stats dashboard.
+
+Q12. How did you update the SQLite schema without breaking existing complaints?
+A:   In backend/db.py, `_migrate_schema()` runs `PRAGMA table_info()` on startup
+     and executes idempotent `ALTER TABLE ... ADD COLUMN` statements only for
+     missing columns, then backfills structured location fields on seeded rows.
+     Existing tickets and users are preserved untouched.
+
+Q13. How do you prevent SQL Injection and unauthorized access (RBAC)?
+A:   1. Every SQL query uses `?` parameterized placeholders (zero string
+        concatenation of user inputs), plus strict allowlists on filter values.
+     2. Passwords are hashed with PBKDF2-HMAC-SHA256 (100,000 iterations) with
+        a unique random 16-byte salt per user and verified via constant-time
+        `hmac.compare_digest()`.
+     3. Server-side RBAC (`require_auth`, `require_role`) enforces 401/403:
+        Students see/reopen only their own tickets; Workers see/update only
+        their department queue; only Admins access `/api/analytics` and API key
+        settings. Logout revokes the bearer token server-side immediately.
+
+Q14. Why does GIKFix have separate "Submit Complaint" and "Submit via Image"
+     sections?
+A:   Text-first and visual-first reporting have different ergonomics: Standard
+     Form focuses on live NLP typing triage as the user writes, while Image
+     Flow provides drag-and-drop / mobile camera capture, file size & MIME
+     validation, visual preview stage, and automated YOLO11 fault detection.
+     Both share the exact same auto-fill + override location engine.
+
+Q15. Explain the Ticket Lifecycle state machine.
+A:   Submitted -> Assigned (auto-assigned to least-loaded available worker in
+     the routed department unless flagged for low-confidence admin review) ->
+     In Progress (worker starts work) -> Resolved (worker enters repair notes)
+     -> Closed (reporter submits 1-5 star rating & feedback) -> Reopened
+     (reporter/admin can reopen if issue persists). Every transition logs an
+     immutable row in `ticket_history`.
+
+--- D. SOFTWARE ENGINEERING & TESTING QUESTIONS ---
+
+Q16. How did you verify your system?
+A:   We built an automated suite (`python tests/run_all_tests.py`) with 35+
+     tests running against isolated temporary SQLite databases (via
+     GIKFIX_DB_PATH) covering:
+     - test_ai.py (NLP 85%+ accuracy benchmark, hazard override, chatbot)
+     - test_api.py (auth, ticket creation, lifecycle, reopen, analytics)
+     - test_vision.py (YOLO detection, fallback safety, VisionTriageSubAgent)
+     - test_cs325_features.py (RAG, Tools, MCP JSON-RPC, Skills, Sub-Agents)
+     - test_security_rbac.py (SQLi rejection, unique salts, 401/403 RBAC, logout)
+     - test_locations_and_sections.py (Student/Admin registration, PUT /api/profile,
+       auto-fill vs override, Image complaints, Stats, QA Health & Sample Gen).
+
+Q17. What is the purpose of the Test (DEV/QA) section in the UI?
+A:   It gives examiners and developers a live diagnostic console to ping
+     GET /api/health (DB latency + schema check), generate real test complaints
+     across 4 scenarios (Student Default, Admin Default, Cross-Building Override,
+     Image Complaint), benchmark AI endpoint latencies in ms, and run a 5-point
+     live Auto-Fill & Override DOM verification checklist.
+
+Q18. Why did you choose a zero-dependency Python stdlib backend?
+A:   Zero external pip dependencies for the core web server, DB, RAG, MCP,
+     Skills, and Sub-Agents guarantees GIKFix runs out-of-the-box on any lab
+     machine without dependency conflicts, while optional vision packages
+     (Ultralytics/PyTorch) plug in seamlessly when installed.
+
+
+--------------------------------------------------------------------------------
+SECTION 6: GITHUB.IO SUBMISSION CHECKLIST (DEADLINE: DECEMBER 26, 2026)
+--------------------------------------------------------------------------------
+Remember from 20261204_Project.docx:
+"Note: the app and the project webpage are different."
+
+Before Dec 26, 2026, publish your GitHub Pages (username.github.io/gikfix) site
+containing ALL 6 required items:
+  [ ] 1. Project title (GIKFix) and all 3 team members with registration numbers
+  [ ] 2. Clear project description (what GIKFix solves for GIKI)
+  [ ] 3. Full list of project functionalities (Auth/Default Locations/Overrides,
+         Split Standard & Image Flows, One-Prompt AI Writer, Liquid Glass UI,
+         Stats, QA Test Console, Worker Lifecycle)
+  [ ] 4. Dedicated Architecture section detailing:
+         - Sub-Agents (GIKFixOrchestrator + 4 sub-agents)
+         - Tool Calling (6 Gemini JSON-Schema tools)
+         - MCP (JSON-RPC 2.0 over stdio + HTTP)
+         - Skills (6 SKILL.md SOPs)
+         - RAG Pipeline (TF-IDF + cosine similarity with citations)
+         - Tools, Technologies & AI Models (Gemini 3.8 Flash, Custom YOLO11n,
+           Naive Bayes + TF-IDF, Python, SQLite3, Liquid Glass HTML/CSS/JS)
+  [ ] 5. Direct link to your GitHub repository containing the full project code
+  [ ] 6. Embedded/linked Video Walkthrough (STRICTLY <= 2 minutes — no formal
+         speech required, just a crisp tour showing Login/Default Location ->
+         Override -> One-Prompt AI Auto-Submit -> YOLO11 Image Complaint ->
+         Chat RAG/MCP/Tools -> Stats & Test Console)
+
+================================================================================
+Good luck for your CS325 Presentation & Viva! — Team GIKFix
+================================================================================

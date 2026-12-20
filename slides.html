@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GIKFix — CS325 Project Presentation (Olive Liquid Glass)</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+      --canvas-bg: #eef2e8;
+      --mesh-1: rgba(107, 142, 35, 0.26);
+      --mesh-2: rgba(58, 107, 71, 0.22);
+      --mesh-3: rgba(163, 177, 138, 0.30);
+      --mesh-4: rgba(217, 169, 78, 0.16);
+
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-card: rgba(255, 255, 255, 0.62);
+      --glass-inset: rgba(244, 247, 239, 0.56);
+      --glass-strong: rgba(255, 255, 255, 0.90);
+      --glass-border: rgba(45, 58, 31, 0.12);
+      --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.88), inset 0 0 0 1px rgba(255, 255, 255, 0.34);
+      --glass-blur: blur(26px) saturate(185%);
+      --shadow-lg: 0 26px 64px rgba(34, 46, 22, 0.16), 0 6px 18px rgba(34, 46, 22, 0.07);
+      --shadow-sm: 0 6px 20px rgba(34, 46, 22, 0.06);
+
+      --primary: #556b2f;
+      --primary-text: #3d4f20;
+      --primary-subtle: rgba(85, 107, 47, 0.13);
+      --teal: #2f5d3a;
+      --teal-fill: #3a6b47;
+      --teal-subtle: rgba(58, 107, 71, 0.13);
+      --amber: #9a5406;
+      --amber-subtle: rgba(201, 122, 22, 0.15);
+      --danger: #b91c1c;
+      --danger-subtle: rgba(220, 38, 38, 0.12);
+
+      --text-main: #1b2416;
+      --text-muted: #394732;
+      --text-dim: #526149;
+      --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --canvas-bg: #0c100b;
+      --mesh-1: rgba(107, 142, 35, 0.24);
+      --mesh-2: rgba(58, 90, 64, 0.22);
+      --mesh-3: rgba(132, 169, 140, 0.14);
+      --mesh-4: rgba(180, 122, 32, 0.12);
+
+      --glass-bg: rgba(23, 29, 21, 0.68);
+      --glass-card: rgba(30, 38, 27, 0.62);
+      --glass-inset: rgba(180, 205, 155, 0.07);
+      --glass-strong: rgba(20, 26, 18, 0.90);
+      --glass-border: rgba(215, 232, 195, 0.14);
+      --glass-specular: inset 0 1px 0 rgba(225, 240, 205, 0.15), inset 0 0 0 1px rgba(225, 240, 205, 0.05);
+      --shadow-lg: 0 28px 72px rgba(0, 0, 0, 0.68);
+      --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.36);
+
+      --primary: #84a942;
+      --primary-text: #b7d87c;
+      --primary-subtle: rgba(132, 169, 66, 0.18);
+      --teal: #7cc48e;
+      --teal-fill: #4f8a5e;
+      --teal-subtle: rgba(124, 196, 142, 0.16);
+      --amber: #fbbf24;
+      --amber-subtle: rgba(251, 191, 36, 0.18);
+      --danger: #f87171;
+      --danger-subtle: rgba(248, 113, 113, 0.18);
+
+      --text-main: #f3f7ee;
+      --text-muted: #ced8c4;
+      --text-dim: #9aa98d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--canvas-bg);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+      transition: background-color 0.3s var(--ease-apple), color 0.25s ease;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 68% 54% at 14% 12%, var(--mesh-1), transparent 62%),
+        radial-gradient(ellipse 62% 52% at 86% 16%, var(--mesh-2), transparent 60%),
+        radial-gradient(ellipse 58% 56% at 80% 88%, var(--mesh-3), transparent 62%),
+        radial-gradient(ellipse 52% 48% at 18% 84%, var(--mesh-4), transparent 62%);
+    }
+
+    #deck-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem 1.75rem 0.6rem;
+      min-height: 0;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1240px;
+      height: 100%;
+      max-height: 82vh;
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+      border-radius: 26px;
+      padding: 2.2rem 2.9rem;
+      box-shadow: var(--glass-specular), var(--shadow-lg);
+      border: 1px solid var(--glass-border);
+      flex-direction: column;
+      justify-content: space-between;
+      animation: slide-in 0.28s var(--ease-apple);
+      overflow: hidden;
+    }
+
+    .slide.active { display: flex; }
+
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .slide-header {
+      border-bottom: 1px solid var(--glass-border);
+      padding-bottom: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+    }
+
+    .slide-kicker {
+      font-size: 0.74rem;
+      font-weight: 780;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--primary-text);
+      margin-bottom: 0.22rem;
+    }
+
+    .slide-title {
+      font-size: 1.92rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      color: var(--text-main);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.82rem;
+      border-radius: 9999px;
+      font-size: 0.74rem;
+      font-weight: 750;
+      background: var(--primary-subtle);
+      color: var(--primary-text);
+      border: 1px solid rgba(85, 107, 47, 0.30);
+      white-space: nowrap;
+    }
+
+    .pill-teal {
+      background: var(--teal-subtle);
+      color: var(--teal);
+      border-color: rgba(58, 107, 71, 0.34);
+    }
+
+    .pill-amber {
+      background: var(--amber-subtle);
+      color: var(--amber);
+      border-color: rgba(201, 122, 22, 0.38);
+    }
+
+    .slide-body {
+      flex: 1;
+      padding: 1.15rem 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.95rem;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.85rem; }
+
+    .g-card {
+      background: var(--glass-card);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 1.1rem 1.25rem;
+      box-shadow: var(--glass-specular), var(--shadow-sm);
+    }
+
+    .g-card-tint {
+      background: linear-gradient(135deg, var(--primary-subtle), var(--teal-subtle)), var(--glass-card);
+      border-color: rgba(85, 107, 47, 0.30);
+    }
+
+    .g-card h3 {
+      font-size: 1.02rem;
+      font-weight: 780;
+      margin-bottom: 0.42rem;
+      letter-spacing: -0.02em;
+    }
+
+    .g-card p, .g-card li {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .g-card ul { padding-left: 1.15rem; display: flex; flex-direction: column; gap: 0.32rem; }
+
+    .flow-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      background: var(--glass-inset);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 0.78rem 1rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .flow-node {
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      padding: 0.36rem 0.75rem;
+      border-radius: 9999px;
+      color: var(--text-main);
+    }
+
+    .kpi-num {
+      font-size: 1.82rem;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      color: var(--primary-text);
+      line-height: 1.1;
+    }
+
+    .kpi-label {
+      font-size: 0.71rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 750;
+      color: var(--text-dim);
+      margin-top: 0.2rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      background: var(--glass-card);
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+    }
+
+    th, td {
+      padding: 0.65rem 0.9rem;
+      text-align: left;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    th {
+      background: var(--primary-subtle);
+      color: var(--primary-text);
+      font-weight: 780;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.82em;
+      background: var(--glass-inset);
+      border: 1px solid var(--glass-border);
+      padding: 0.08rem 0.36rem;
+      border-radius: 6px;
+    }
+
+    .slide-footer {
+      border-top: 1px solid var(--glass-border);
+      padding-top: 0.72rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      font-weight: 650;
+    }
+
+    .notes-bar {
+      display: none;
+      max-width: 1240px;
+      width: calc(100% - 3.5rem);
+      margin: 0 auto 0.45rem;
+      background: var(--glass-strong);
+      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 0.62rem 1.1rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .notes-bar.visible { display: block; }
+
+    .controls-dock {
+      margin: 0.4rem auto 0.9rem;
+      background: var(--glass-strong);
+      -webkit-backdrop-filter: blur(24px) saturate(185%);
+      backdrop-filter: blur(24px) saturate(185%);
+      border: 1px solid var(--glass-border);
+      border-radius: 9999px;
+      padding: 0.44rem 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.52rem;
+      box-shadow: var(--glass-specular), var(--shadow-sm);
+    }
+
+    .ctrl-btn {
+      background: var(--glass-inset);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.4rem 0.85rem;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-apple);
+    }
+
+    .ctrl-btn:hover { background: var(--primary-subtle); border-color: var(--primary); }
+    .ctrl-btn.primary { background: linear-gradient(180deg, var(--primary), #445724); color: #fff; border-color: transparent; }
+
+    .progress-track {
+      width: 120px;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--glass-inset);
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--teal-fill));
+      width: 8%;
+      transition: width 0.25s var(--ease-apple);
+    }
+
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .slide { padding: 1.4rem; }
+      .slide-title { font-size: 1.45rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <main id="deck-container">
+
+    <!-- SLIDE 1: Team Introduction -->
+    <section class="slide active" data-notes="Start strong (~30s): Introduce GIKFix and each team member along with the dedicated AI sub-agent each member owns.">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">CS325 Software Engineering • Live Demo &amp; Presentation</div>
+          <h1 class="slide-title">GIKFix: Smart Campus Maintenance &amp; Complaint Resolution</h1>
+        </div>
+        <span class="pill">⏱️ 0:30 • Team Intro</span>
+      </div>
+      <div class="slide-body">
+        <div class="g-card g-card-tint" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.85rem;">
+          <div>
+            <h3 style="font-size:1.15rem; margin-bottom:0.2rem;">Ghulam Ishaq Khan Institute of Engineering Sciences &amp; Technology</h3>
+            <p>Olive Liquid Glass Platform • Gemini 3.8 Flash Multi-Agent AI • Custom-Trained YOLO11 • MCP + RAG + Skills + Tool Calling</p>
+          </div>
+          <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+            <span class="pill">3 Specialized Sub-Agents</span>
+            <span class="pill pill-amber">YOLO11 (8 Faults)</span>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Reg. No</th>
+              <th>Team Member</th>
+              <th>Assigned AI Sub-Agent</th>
+              <th>Primary Platform Functionalities</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>2024471</code></td>
+              <td><strong>Muhammad Sudais Khan</strong> *(Lead)*</td>
+              <td><span class="pill">TicketOpsSubAgent</span></td>
+              <td>Auth/RBAC, Student &amp; Admin Default Locations + Overrides, Split Complaint Flows, Olive Glass UI, Stats &amp; QA Console</td>
+            </tr>
+            <tr>
+              <td><code>2024329</code></td>
+              <td><strong>Muhammad Abdullah Saleem</strong></td>
+              <td><span class="pill pill-teal">RAGSupportSubAgent</span></td>
+              <td>One-Prompt Autonomous Complaint Writer, 24/7 Chat Concierge, TF-IDF RAG Pipeline, Structured Tool Calling &amp; MCP Server</td>
+            </tr>
+            <tr>
+              <td><code>2024163</code></td>
+              <td><strong>Ezaan Ul Hassan</strong></td>
+              <td><span class="pill pill-amber">VisionTriageSubAgent</span></td>
+              <td>Custom-Trained YOLO11 Fault Detector (8 Classes), 6 Declarative Skills, Hybrid NLP Router (85.19%), Prioritizer &amp; 35+ Tests</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="slide-footer">
+        <span>GIKFix • CS325 SWE Presentation</span>
+        <span>Slide 1 / 12 — Team Introduction</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: Project Introduction -->
+    <section class="slide" data-notes="Explain the GIKI maintenance problem and measurable outcomes (~45s).">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">Project Introduction</div>
+          <h2 class="slide-title">Solving GIKI Campus Maintenance Bottlenecks with AI</h2>
+        </div>
+        <span class="pill">⏱️ 0:45 • Problem &amp; Vision</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="g-card">
+            <h3>⚠️ Current Campus Maintenance Pain Points</h3>
+            <ul>
+              <li><strong>Fragmented Intake:</strong> Complaints scattered across caretaker registers, informal WhatsApp chats, and verbal requests.</li>
+              <li><strong>Hazard Queue Blindness:</strong> Burning wall sockets and active water leaks wait behind minor routine repairs.</li>
+              <li><strong>No Visibility:</strong> Reporters across Hostels, New Academic Block, FCSE, FMCE, and FME cannot track repair progress.</li>
+              <li><strong>Slow Manual Triage:</strong> Routing between IT, Electrical, Plumbing, and Hostel Estate often takes 24+ hours.</li>
+            </ul>
+          </div>
+          <div class="g-card g-card-tint">
+            <h3>🌿 What GIKFix Delivers</h3>
+            <ul>
+              <li><strong>One-Prompt AI Filing:</strong> Describe an issue casually — AI writes the formal title and description and dispatches it automatically.</li>
+              <li><strong>Custom-Trained Vision:</strong> Upload a photo of a burning socket or water leak for instant YOLO11 detection and triage.</li>
+              <li><strong>Smart Default Locations:</strong> Pre-fills Student Hostel/Room or Admin Building/Office while allowing instant cross-campus overrides.</li>
+              <li><strong>Self-Help Deflection:</strong> 24/7 RAG Concierge solves routine Wi-Fi, breaker, and geyser issues before opening tickets.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="grid-4">
+          <div class="g-card" style="text-align:center;">
+            <div class="kpi-num">85.19%</div>
+            <div class="kpi-label">NLP Accuracy (210 Dataset)</div>
+          </div>
+          <div class="g-card" style="text-align:center;">
+            <div class="kpi-num" style="color:var(--teal);">&lt; 1 Hr</div>
+            <div class="kpi-label">Critical Hazard SLA</div>
+          </div>
+          <div class="g-card" style="text-align:center;">
+            <div class="kpi-num" style="color:var(--amber);">97.9%</div>
+            <div class="kpi-label">Trained YOLO11 Precision</div>
+          </div>
+          <div class="g-card" style="text-align:center;">
+            <div class="kpi-num" style="color:var(--teal);">38.5%</div>
+            <div class="kpi-label">RAG Self-Help Deflection</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>GIKFix • Problem Statement &amp; Goals</span>
+        <span>Slide 2 / 12 — Project Introduction</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: Team Functionalities & Sub-Agent Allocation -->
+    <section class="slide" data-notes="Highlight how each member owns both core platform features and one dedicated AI sub-agent (~45s).">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">Team Architecture &amp; Sub-Agent Ownership</div>
+          <h2 class="slide-title">1 Sub-Agent Per Member — Modular Functionality Split</h2>
+        </div>
+        <span class="pill">⏱️ 0:45 • Team Functionalities</span>
+      </div>
+      <div class="slide-body">
+        <div class="flow-strip">
+          <span class="flow-node">User Request / Photo</span>
+          <span>➜</span>
+          <span class="flow-node" style="background:var(--primary-subtle); color:var(--primary-text);">GIKFixOrchestrator</span>
+          <span>➜</span>
+          <span class="flow-node">Member 1: TicketOpsSubAgent</span>
+          <span class="flow-node">Member 2: RAGSupportSubAgent</span>
+          <span class="flow-node">Member 3: VisionTriageSubAgent</span>
+        </div>
+        <div class="grid-3">
+          <div class="g-card">
+            <span class="pill" style="margin-bottom:0.55rem;">Member 1 • TicketOpsSubAgent</span>
+            <h3>Muhammad Sudais Khan</h3>
+            <ul>
+              <li>Student &amp; Admin registration with saved default campus locations + Profile editing.</li>
+              <li>Split <strong>Standard Form</strong> &amp; <strong>Image Complaint</strong> flows with live override tracking.</li>
+              <li><strong>TicketOpsSubAgent:</strong> Live SQLite ticket status queries &amp; technician assignment checks.</li>
+              <li>Olive Liquid Glass UI, Real-DB <strong>Stats</strong> &amp; Dev/QA <strong>Test</strong> Console.</li>
+            </ul>
+          </div>
+          <div class="g-card g-card-tint">
+            <span class="pill pill-teal" style="margin-bottom:0.55rem;">Member 2 • RAGSupportSubAgent</span>
+            <h3>Muhammad Abdullah Saleem</h3>
+            <ul>
+              <li><strong>One-Prompt AI Complaint Writer:</strong> Turns rough prompts into formal complaints automatically.</li>
+              <li><strong>RAGSupportSubAgent:</strong> Grounded campus KB &amp; resolved-ticket retrieval with citations.</li>
+              <li><strong>24/7 Chat Window:</strong> Multiturn memory, troubleshooting guides &amp; 1-click ticket dispatch.</li>
+              <li><strong>Tool Calling</strong> (6 tools) &amp; <strong>MCP JSON-RPC 2.0</strong> Server (stdio + HTTP).</li>
+            </ul>
+          </div>
+          <div class="g-card">
+            <span class="pill pill-amber" style="margin-bottom:0.55rem;">Member 3 • VisionTriageSubAgent</span>
+            <h3>Ezaan Ul Hassan</h3>
+            <ul>
+              <li><strong>Custom-Trained YOLO11:</strong> Detects 8 GIKI maintenance fault classes in 29ms on CPU.</li>
+              <li><strong>VisionTriageSubAgent:</strong> Consumes YOLO bounding boxes + images to auto-fill formal reports.</li>
+              <li><strong>6 Declarative Skills:</strong> Modular Markdown SOP playbooks matched dynamically.</li>
+              <li>Hybrid <strong>NLP Router</strong> (85.19%), Multi-Factor <strong>Prioritizer</strong> &amp; 35+ Automated Tests.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>GIKFix • 3 Members, 3 Specialized Sub-Agents</span>
+        <span>Slide 3 / 12 — Team Functionalities</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: Project Home Page & Olive Glass UI -->
+    <section class="slide" data-notes="Showcase the Olive Green Liquid Glass Home Page and campus building coverage (~45s).">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">Project Home Page</div>
+          <h2 class="slide-title">Olive Green Liquid Glass UI &amp; Campus Coverage</h2>
+        </div>
+        <span class="pill pill-teal">⏱️ 0:45 • Home Page</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="g-card g-card-tint">
+            <h3>🌿 Olive Green Frosted Glass Experience</h3>
+            <ul>
+              <li><strong>Refined Visual System:</strong> Translucent frosted glass cards with specular highlights over a calm olive-sage mesh backdrop (Light &amp; Dark modes).</li>
+              <li><strong>Floating Pill Navigation:</strong> Smooth animated pill dock linking <strong>Complaints, Submit Complaint, Submit via Image, AI, Stats, Test, Work Orders, Profile</strong>.</li>
+              <li><strong>Interactive Feed &amp; Drawer:</strong> Filter by department, priority, status, <em>Saved Default</em>, <em>Custom Override</em>, or <em>Image Mode</em>; inspect full timelines in a slide-over drawer.</li>
+            </ul>
+          </div>
+          <div class="g-card">
+            <h3>🏛️ Full GIKI Campus Location Support</h3>
+            <ul>
+              <li><strong>Residential Hostels:</strong> Hostels 1–12, Girls Hostel (New &amp; Old), and Graduate Hostel with room number defaults.</li>
+              <li><strong>Academic &amp; Admin Buildings:</strong> <strong>New Academic Block</strong>, <strong>FCSE</strong>, <strong>FMCE</strong>, <strong>FME</strong>, FEE, FES, MGS, Administration Block, Academic Block, Brabers, and Central Library.</li>
+              <li><strong>Auto-Fill + Instant Override:</strong> Profile defaults pre-fill both forms automatically; switching building/room tags the ticket as a <strong>Custom Override</strong> with 1-click reset.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>GIKFix • Home Page &amp; Campus Coverage</span>
+        <span>Slide 4 / 12 — Project Home Page</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: All 6 CS325 Mandatory AI Pillars -->
+    <section class="slide" data-notes="Walk through all 6 mandatory requirements from 20261204_Project.docx (~1m15s) explaining how each module works conceptually.">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">CS325 Requirements Coverage</div>
+          <h2 class="slide-title">How All 6 AI Pillars Work Under the Hood</h2>
+        </div>
+        <span class="pill pill-teal">⏱️ 1:15 • AI Architecture</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="g-card">
+            <h3>1. 💬 Chat Window</h3>
+            <p>Maintains multiturn chat history on the frontend, supports photo attachments, displays YOLO chips &amp; collapsible Agent Trace pills, and lets users auto-submit formal tickets in 1 click.</p>
+          </div>
+          <div class="g-card">
+            <h3>2. 🛠️ Tool Calling</h3>
+            <p>A central registry (<code>ai/tools.py</code>) exposes 6 validated tools (classify, prioritize, ticket lookup, workers, KB search, create ticket) to Gemini's function-calling loop and REST API.</p>
+          </div>
+          <div class="g-card">
+            <h3>3. 🔌 MCP Server</h3>
+            <p><code>mcp_server.py</code> implements JSON-RPC 2.0 over both <strong>stdio</strong> and HTTP, publishing GIKFix's tools, readable campus KB resources, and triage prompts to any MCP client.</p>
+          </div>
+          <div class="g-card">
+            <h3>4. 📚 RAG Pipeline</h3>
+            <p><code>ai/rag.py</code> builds a pure-Python TF-IDF vector index across campus KB, SOP policies, skill docs, and resolved SQLite tickets, returning top-k scored citations to ground replies.</p>
+          </div>
+          <div class="g-card">
+            <h3>5. 🧩 Declarative Skills</h3>
+            <p>Six Markdown SOP playbooks (<code>skills/*/SKILL.md</code>) define safety checklists and troubleshooting workflows dynamically matched by keywords or YOLO labels — editable without changing code.</p>
+          </div>
+          <div class="g-card g-card-tint">
+            <h3>6. 🤖 Sub-Agents</h3>
+            <p><code>GIKFixOrchestrator</code> routes each user request to the right specialist — <strong>TicketOpsSubAgent</strong>, <strong>RAGSupportSubAgent</strong>, or <strong>VisionTriageSubAgent</strong> — returning a transparent execution trace.</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>GIKFix • Complete Coverage of 20261204_Project.docx</span>
+        <span>Slide 5 / 12 — Core AI Pillars</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: Member 1 Walkthrough (Muhammad Sudais Khan — TicketOpsSubAgent) -->
+    <section class="slide" data-notes="Member 1 (~1m00s): Muhammad Sudais Khan explains his platform code architecture, TicketOpsSubAgent, and performs Live Demo 1.">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">Member 1 Walkthrough • Reg. 2024471 • TicketOpsSubAgent</div>
+          <h2 class="slide-title">Muhammad Sudais Khan — Auth, Locations, Lifecycle &amp; TicketOpsSubAgent</h2>
+        </div>
+        <span class="pill">⏱️ 1:00 • Member 1</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="g-card">
+            <h3>🏗️ How the Backend &amp; Sub-Agent Work</h3>
+            <ul>
+              <li><strong>Multi-Threaded REST &amp; SQLite:</strong> Native Python threaded server (<code>server.py</code>) paired with idempotent startup schema migrations (<code>db.py</code>) that preserve all existing records.</li>
+              <li><strong>Default Location Engine:</strong> Persists Student Hostel/Room and Admin Building/Office on registration &amp; Profile edits; server automatically compares submitted target locations to flag <em>Saved Default</em> vs <em>Custom Override</em>.</li>
+              <li><strong>TicketOpsSubAgent:</strong> Detects ticket tracking inquiries in chat, calls the live <code>lookup_ticket</code> SQLite tool, and reports technician assignment, priority, and status in real time.</li>
+            </ul>
+          </div>
+          <div class="g-card g-card-tint">
+            <h3>🎬 Live Demo Walkthrough</h3>
+            <ul>
+              <li><strong>1. Auth &amp; Registration:</strong> Show Student vs Admin role selector with <strong>New Academic Block, FCSE, FMCE, FME</strong>, then sign in as Student <code>2024471</code>.</li>
+              <li><strong>2. Auto-Fill &amp; Override:</strong> Open <strong>Submit Complaint</strong> → verify <em>Hostel 8, Room 112</em> auto-fills → override to <em>New Academic Block</em> → submit.</li>
+              <li><strong>3. TicketOpsSubAgent &amp; Stats:</strong> Ask Chat <em>"Status of ticket GIK-2026-0001"</em> → inspect Slide-Over Drawer &amp; real-DB <strong>Stats</strong> charts.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Presenter: Muhammad Sudais Khan (2024471) • Sub-Agent: TicketOpsSubAgent</span>
+        <span>Slide 6 / 12 — Member 1 Walkthrough</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: Member 2 Walkthrough (Muhammad Abdullah Saleem — RAGSupportSubAgent) -->
+    <section class="slide" data-notes="Member 2 (~1m15s): Muhammad Abdullah Saleem explains RAGSupportSubAgent, One-Prompt Autonomous Complaint Writer, Tool Calling & MCP, and performs Live Demo 2.">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">Member 2 Walkthrough • Reg. 2024329 • RAGSupportSubAgent</div>
+          <h2 class="slide-title">Muhammad Abdullah Saleem — One-Prompt AI, RAGSupportSubAgent &amp; MCP</h2>
+        </div>
+        <span class="pill pill-teal">⏱️ 1:15 • Member 2</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="g-card g-card-tint">
+            <h3>✨ How the Autonomous AI &amp; RAG Modules Work</h3>
+            <ul>
+              <li><strong>One-Prompt Complaint Writer (<code>complaint_writer.py</code>):</strong> Accepts a single rough prompt, extracts any mentioned building/room (or uses DB default), classifies urgency, writes a formal administrative Title &amp; Description, checks duplicates, and submits in 1 click.</li>
+              <li><strong>RAGSupportSubAgent (<code>rag.py</code>):</strong> Converts queries into TF-IDF vectors, matches GIKI KB articles &amp; resolved tickets via cosine similarity, and delivers cited self-help (38.5% ticket deflection).</li>
+              <li><strong>Tool Calling &amp; MCP:</strong> Bridges Gemini function calls and JSON-RPC 2.0 MCP requests into live backend services cleanly.</li>
+            </ul>
+          </div>
+          <div class="g-card">
+            <h3>🎬 Live Demo Walkthrough</h3>
+            <ul>
+              <li><strong>1. One-Prompt Auto-Submit:</strong> Open <strong>AI</strong> → type <em>"socket is burning in my room"</em> → click <strong>⚡ Auto-Write &amp; Submit</strong> → AI writes the formal title + description and logs a Critical ticket automatically.</li>
+              <li><strong>2. RAGSupportSubAgent in Chat:</strong> Click <em>"Power Tripped"</em> pill → show GIKI 1000W MCB policy retrieved with RAG score &amp; citations.</li>
+              <li><strong>3. Tool Calling &amp; MCP:</strong> Execute <code>classify_complaint</code> in Tool Calling and <code>tools/list</code> + <code>resources/list</code> in the MCP panel.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Presenter: Muhammad Abdullah Saleem (2024329) • Sub-Agent: RAGSupportSubAgent</span>
+        <span>Slide 7 / 12 — Member 2 Walkthrough</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: Member 3 Walkthrough (Ezaan Ul Hassan — VisionTriageSubAgent) -->
+    <section class="slide" data-notes="Member 3 (~1m15s): Ezaan Ul Hassan explains custom YOLO11 training, VisionTriageSubAgent, Skills, NLP Router, and performs Live Demo 3.">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">Member 3 Walkthrough • Reg. 2024163 • VisionTriageSubAgent</div>
+          <h2 class="slide-title">Ezaan Ul Hassan — Trained YOLO11, VisionTriageSubAgent &amp; Skills</h2>
+        </div>
+        <span class="pill pill-amber">⏱️ 1:15 • Member 3</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="g-card">
+            <h3>🎯 How Custom YOLO11 &amp; VisionTriageSubAgent Work</h3>
+            <ul>
+              <li><strong>Custom-Trained YOLO11n:</strong> Fine-tuned on 8 real GIKI fault classes (<code>burning_socket</code>, <code>water_leakage</code>, <code>exposed_wiring</code>, <code>broken_furniture</code>, <code>broken_light</code>, <code>wifi_router_fault</code>, <code>geyser_fault</code>, <code>wall_seepage</code>) achieving <strong>97.9% Precision, 100% Recall, 1.00 mAP@50</strong> at <strong>29.4 ms/image</strong> on CPU.</li>
+              <li><strong>VisionTriageSubAgent:</strong> Automatically triggers on photo upload, combines YOLO bounding boxes with the <code>vision-inspection</code> skill, and auto-fills formal complaint metadata.</li>
+              <li><strong>NLP Router &amp; Prioritizer:</strong> TF-IDF Naive Bayes achieves <strong>85.19%</strong> holdout accuracy on 210 complaints; life-safety hazards override to Critical (1h SLA).</li>
+            </ul>
+          </div>
+          <div class="g-card g-card-tint">
+            <h3>🎬 Live Demo Walkthrough</h3>
+            <ul>
+              <li><strong>1. Trained YOLO11 Image Flow:</strong> Open <strong>Submit via Image</strong> → drop <code>water_leakage_sample.png</code> or <code>burning_socket_sample.png</code> → show live detection chip &amp; auto-filled formal report.</li>
+              <li><strong>2. Skills &amp; Sub-Agents:</strong> In <strong>AI</strong> tab, run <code>electrical-hazard</code> skill, inspect Sub-Agents list, and check live YOLO metrics.</li>
+              <li><strong>3. Benchmark &amp; Worker Queue:</strong> Re-run the 210-complaint benchmark in <strong>Stats</strong> and advance a ticket as Worker <code>WORKER-E1</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Presenter: Ezaan Ul Hassan (2024163) • Sub-Agent: VisionTriageSubAgent</span>
+        <span>Slide 8 / 12 — Member 3 Walkthrough</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: Stats Dashboard & QA Test Console -->
+    <section class="slide" data-notes="Explain how real SQLite aggregations power Stats and how the QA Test console verifies system health live (~45s).">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">Observability &amp; Quality Assurance</div>
+          <h2 class="slide-title">Real-DB Stats Dashboard &amp; Dev/QA Testing Console</h2>
+        </div>
+        <span class="pill">⏱️ 0:45 • Stats &amp; Test</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="g-card">
+            <h3>📊 Interactive Stats Section</h3>
+            <ul>
+              <li><strong>Time-Range Filters:</strong> Dynamically aggregates SQLite tickets across 24h, 7d, 30d, 90d, and All Time.</li>
+              <li><strong>Campus Breakdown:</strong> Compares residential Hostels against Academic/Faculty Buildings (New Academic Block, FCSE, FMCE, FME, Admin Block).</li>
+              <li><strong>Location Provenance:</strong> Tracks Saved Default vs. Custom Override submission ratios per user role, plus Standard vs. Image complaint trends.</li>
+            </ul>
+          </div>
+          <div class="g-card g-card-tint">
+            <h3>🧪 Dev/QA Test Console</h3>
+            <ul>
+              <li><strong>Health Diagnostics:</strong> Measures SQLite latency, verifies schema migrations, row counts, NLP readiness, and custom YOLO11 status.</li>
+              <li><strong>One-Click Sample Generators:</strong> Creates real test complaints for Student Default, Admin Default, Cross-Building Override, and Image modes.</li>
+              <li><strong>Latency Inspector &amp; Checklist:</strong> Benchmarks any AI endpoint in ms and runs 5 live auto-fill &amp; override DOM assertions.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>GIKFix • Analytics &amp; Live Diagnostics</span>
+        <span>Slide 9 / 12 — Stats &amp; Test Console</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: Security, RBAC & Automated Verification -->
+    <section class="slide" data-notes="Summarize how security and testing are engineered cleanly without raw code dumps (~35s).">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">Engineering Quality &amp; Security</div>
+          <h2 class="slide-title">Security Hardening, Server-Side RBAC &amp; 35 Automated Tests</h2>
+        </div>
+        <span class="pill pill-teal">⏱️ 0:35 • Security &amp; QA</span>
+      </div>
+      <div class="slide-body">
+        <div class="flow-strip">
+          <span class="flow-node">Bearer Token Auth</span>
+          <span>➜</span>
+          <span class="flow-node">Server-Side RBAC (401/403)</span>
+          <span>➜</span>
+          <span class="flow-node">Parameterized SQLite (?)</span>
+          <span>➜</span>
+          <span class="flow-node">Immutable Audit Trail</span>
+        </div>
+        <div class="grid-3">
+          <div class="g-card">
+            <h3>🔐 Credential &amp; Query Safety</h3>
+            <ul>
+              <li>PBKDF2-HMAC-SHA256 (100k iterations) with unique random salts per user.</li>
+              <li>Constant-time password verification &amp; uniform error messages.</li>
+              <li>Strictly parameterized SQL queries reject all SQL injection payloads.</li>
+            </ul>
+          </div>
+          <div class="g-card">
+            <h3>🛡️ 5-Role Server RBAC</h3>
+            <ul>
+              <li><strong>Students/Faculty/Staff:</strong> View &amp; reopen only their own tickets.</li>
+              <li><strong>Workers:</strong> Advance only their assigned department queue.</li>
+              <li><strong>Admins:</strong> Full campus visibility, analytics &amp; Gemini API key controls.</li>
+            </ul>
+          </div>
+          <div class="g-card g-card-tint">
+            <h3>✅ Isolated Test Suite (35/35)</h3>
+            <ul>
+              <li>Runs on temporary SQLite DBs — live data is never modified.</li>
+              <li>Covers AI NLP/Prioritizer, REST Lifecycle, Vision/YOLO, RAG/MCP/Skills, RBAC Security, and Default vs. Override flows.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>GIKFix • Security &amp; Test Verification</span>
+        <span>Slide 10 / 12 — Security &amp; Testing</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: Live Demo Runbook -->
+    <section class="slide" data-notes="Final transition slide into the live running app at http://127.0.0.1:8000 (~25s).">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">Live Demonstration Plan</div>
+          <h2 class="slide-title">4-Part Live Walkthrough (<code>http://127.0.0.1:8000</code>)</h2>
+        </div>
+        <span class="pill pill-amber">⏱️ 0:25 • Live Demo</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="g-card">
+            <h3>1. Member 1 — Locations &amp; TicketOpsSubAgent</h3>
+            <p>Sign in as Student <code>2024471</code> → show Hostel 8 Room 112 auto-fill → override to New Academic Block / FCSE → query live ticket status in Chat → view Stats.</p>
+          </div>
+          <div class="g-card g-card-tint">
+            <h3>2. Member 2 — One-Prompt AI &amp; RAGSupportSubAgent</h3>
+            <p>Enter <em>"burning socket in my room"</em> in <strong>AI</strong> → click <strong>Auto-Write &amp; Submit</strong> → demo RAG MCB breaker self-help in Chat → run Tool Calling &amp; MCP.</p>
+          </div>
+          <div class="g-card g-card-tint">
+            <h3>3. Member 3 — YOLO11 &amp; VisionTriageSubAgent</h3>
+            <p>Upload <code>water_leakage_sample.png</code> in <strong>Submit via Image</strong> → show custom YOLO11 detection + auto-filled formal ticket → run Skills &amp; 210 NLP benchmark.</p>
+          </div>
+          <div class="g-card">
+            <h3>4. QA Console &amp; Technician Closure</h3>
+            <p>Run API/DB Health Check &amp; 5-point Auto-Fill Verification in <strong>Test</strong> tab → transition a work order as Technician <code>WORKER-E1</code>.</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>GIKFix • Live Demo Runbook</span>
+        <span>Slide 11 / 12 — Live Demo</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 12: Tech Stack, Deliverables & Q&A -->
+    <section class="slide" data-notes="Wrap up cleanly (~15s): summarize tech stack, Dec 26 GitHub.io deliverables, and invite Viva questions.">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">Conclusion &amp; Deliverables</div>
+          <h2 class="slide-title">Technologies, GitHub.io Submission &amp; Viva Q&amp;A</h2>
+        </div>
+        <span class="pill pill-teal">⏱️ 0:15 • Q&amp;A</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="g-card">
+            <h3>⚙️ Tools, Technologies &amp; AI Models</h3>
+            <ul>
+              <li><strong>Frontend:</strong> Semantic HTML5, Olive Liquid Glass CSS3 (Light/Dark), Vanilla ES6 JS.</li>
+              <li><strong>Backend &amp; DB:</strong> Python 3.12 Threaded HTTP Server, SQLite3, PBKDF2-HMAC-SHA256.</li>
+              <li><strong>AI Models:</strong> Google Gemini 3.8 Flash, Custom-Trained <strong>YOLO11n</strong> (8 campus fault classes), Multinomial Naive Bayes + TF-IDF.</li>
+              <li><strong>Protocols:</strong> MCP JSON-RPC 2.0 (stdio + HTTP), Gemini Function Calling, Declarative <code>SKILL.md</code>.</li>
+            </ul>
+          </div>
+          <div class="g-card g-card-tint">
+            <h3>🌐 CS325 Submission Checklist (Dec 26, 2026)</h3>
+            <ul>
+              <li>✅ Live Web App with all 6 AI pillars + Custom YOLO11 + Olive Liquid Glass UI.</li>
+              <li>✅ GitHub.io Project Webpage (Title, Team, Functionalities, Sub-Agents/MCP/RAG/Skills/Tools, Repo Link &amp; &le; 2-Min Demo Video).</li>
+              <li>✅ Complete Viva Guide (<code>GIKFix_Viva_Guide.txt</code>) &amp; 35/35 Passing Automated Tests.</li>
+            </ul>
+            <div style="margin-top:0.8rem; font-size:1.08rem; font-weight:800; color:var(--primary-text);">
+              Thank you! Ready for Live Demo &amp; Viva Questions.
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Team GIKFix — Muhammad Sudais Khan • Muhammad Abdullah Saleem • Ezaan Ul Hassan</span>
+        <span>Slide 12 / 12 — Q&amp;A</span>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="notesBar" class="notes-bar"></div>
+
+  <div style="display:flex; justify-content:center;">
+    <div class="controls-dock">
+      <button class="ctrl-btn" onclick="prevSlide()">← Prev</button>
+      <span id="slideCounter" style="font-size:0.8rem; font-weight:750; min-width:52px; text-align:center;">1 / 12</span>
+      <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+      <button class="ctrl-btn primary" onclick="nextSlide()">Next →</button>
+      <button class="ctrl-btn" id="timerBtn" onclick="toggleTimer()" title="10-minute presentation timer">⏱️ 10:00</button>
+      <button class="ctrl-btn" onclick="toggleNotes()" title="Toggle speaker notes (N)">📝 Notes</button>
+      <button class="ctrl-btn" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+      <button class="ctrl-btn" onclick="toggleFullscreen()">⛶</button>
+    </div>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    let currentIdx = 0;
+    let timerSeconds = 600;
+    let timerInterval = null;
+
+    function showSlide(idx) {
+      currentIdx = Math.max(0, Math.min(slides.length - 1, idx));
+      slides.forEach((s, i) => s.classList.toggle("active", i === currentIdx));
+      document.getElementById("slideCounter").textContent = `${currentIdx + 1} / ${slides.length}`;
+      document.getElementById("progressFill").style.width = `${((currentIdx + 1) / slides.length) * 100}%`;
+      const notes = slides[currentIdx].getAttribute("data-notes") || "";
+      document.getElementById("notesBar").innerHTML = `<strong>Speaker Cue:</strong> ${notes}`;
+    }
+
+    function nextSlide() { showSlide(currentIdx + 1); }
+    function prevSlide() { showSlide(currentIdx - 1); }
+    function toggleNotes() { document.getElementById("notesBar").classList.toggle("visible"); }
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute("data-theme") || "light";
+      const next = cur === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      document.getElementById("themeBtn").textContent = next === "dark" ? "☀️ Light" : "🌙 Dark";
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById("timerBtn");
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        return;
+      }
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) timerSeconds--;
+        btn.textContent = `⏱️ ${formatTime(timerSeconds)}`;
+        if (timerSeconds <= 60) btn.style.color = "var(--danger)";
+      }, 1000);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); nextSlide(); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); prevSlide(); }
+      else if (e.key.toLowerCase() === "n") toggleNotes();
+      else if (e.key.toLowerCase() === "f") toggleFullscreen();
+    });
+
+    showSlide(0);
+  </script>
+</body>
+</html>

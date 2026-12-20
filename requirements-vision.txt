@@ -1,0 +1,12 @@
+# Optional vision dependencies for the YOLO image processing pipeline.
+# Core GIKFix server runs with zero external pip dependencies.
+# Install these in a compatible Python environment (recommended: Python 3.10 - 3.12):
+#   pip install -r requirements-vision.txt
+
+# Option A: Ultralytics YOLO (auto-downloads yolo11n.pt / yolov8n.pt on first use)
+ultralytics>=8.3.0
+pillow>=10.0.0
+
+# Option B: Lightweight CPU-only ONNX Runtime (use with YOLO_BACKEND=onnx & YOLO_MODEL_PATH=model.onnx)
+onnxruntime>=1.19.0
+numpy>=1.26.0
