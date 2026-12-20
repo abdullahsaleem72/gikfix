@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GIKFix - Smart Campus Maintenance & Complaint Resolution</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2323301A'/><circle cx='50' cy='50' r='22' fill='%23556B2F'/><path d='M41 50 L47 56 L61 42' stroke='%23E9F0DF' stroke-width='6' fill='none' stroke-linecap='round'/></svg>">
+</head>
+<body>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Full-Screen Secure Role-Based Auth View (Sign In + Student/Admin Registration) -->
+  <div id="loginScreen" class="login-screen" style="display: none;">
+    <div class="login-shell">
+      <div class="login-card">
+        <div style="display: flex; align-items: center; gap: 0.85rem; margin-bottom: 1.25rem;">
+          <div class="auth-brand-icon">🛠️</div>
+          <div>
+            <h1 style="font-size: 1.55rem; font-weight: 800;">GIKFix Portal</h1>
+            <p style="font-size: 0.74rem; color: var(--primary-text); font-weight: 700; letter-spacing: 0.04em;">SMART CAMPUS MAINTENANCE • LIQUID GLASS UI</p>
+          </div>
+        </div>
+
+        <!-- Auth Mode Switcher -->
+        <div class="auth-tabs">
+          <button type="button" id="authTabLogin" class="auth-tab-btn active" onclick="switchAuthMode('login')">🔐 Sign In</button>
+          <button type="button" id="authTabRegister" class="auth-tab-btn" onclick="switchAuthMode('register')">✨ Create Account</button>
+        </div>
+
+        <div id="loginErrorBox" class="login-error"></div>
+
+        <!-- SIGN IN FORM -->
+        <form id="loginForm" onsubmit="handleLoginSubmit(event)">
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.15rem;">
+            Sign in with your GIKI ID or email. Your saved default campus location loads automatically for fast complaint reporting.
+          </p>
+
+          <div class="form-group">
+            <label class="form-label" for="loginIdentifier">Login ID or Email</label>
+            <input type="text" id="loginIdentifier" class="form-control" placeholder="e.g. 2024471 or ADMIN-01" autocomplete="username" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" class="form-control" placeholder="Enter password" autocomplete="current-password" required>
+          </div>
+
+          <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width: 100%; margin-top: 0.35rem;">
+            🔐 Sign In
+          </button>
+        </form>
+
+        <!-- REGISTER FORM (Student + Admin with Default Locations) -->
+        <form id="registerForm" style="display: none;" onsubmit="handleRegisterSubmit(event)" novalidate>
+          <div style="margin-bottom: 0.7rem;">
+            <label class="form-label" style="margin-bottom: 0.45rem;">Select Account Role *</label>
+            <div class="role-toggle-grid">
+              <button type="button" id="regRoleStudentBtn" class="role-option-btn active" onclick="selectRegisterRole('student')">
+                <span style="font-weight: 760; font-size: 0.9rem;">🎓 Student</span>
+                <span style="font-size: 0.73rem; color: var(--text-dim);">Default: Hostel &amp; Room</span>
+              </button>
+              <button type="button" id="regRoleAdminBtn" class="role-option-btn" onclick="selectRegisterRole('admin')">
+                <span style="font-weight: 760; font-size: 0.9rem;">🏛️ Admin</span>
+                <span style="font-size: 0.73rem; color: var(--text-dim);">Default: Faculty Building &amp; Office</span>
+              </button>
+            </div>
+            <input type="hidden" id="regRole" value="student">
+          </div>
+
+          <div class="grid-cols-2-even">
+            <div class="form-group" style="margin-bottom: 0.85rem;">
+              <label class="form-label" for="regFullName">Full Name *</label>
+              <input type="text" id="regFullName" class="form-control" placeholder="e.g. Ali Hamza" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0.85rem;">
+              <label class="form-label" for="regIdNo" id="regIdLabel">Registration No *</label>
+              <input type="text" id="regIdNo" class="form-control" placeholder="e.g. 2025104" required>
+            </div>
+          </div>
+
+          <div class="grid-cols-2-even">
+            <div class="form-group" style="margin-bottom: 0.85rem;">
+              <label class="form-label" for="regEmail">GIKI Email *</label>
+              <input type="email" id="regEmail" class="form-control" placeholder="name@giki.edu.pk" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0.85rem;">
+              <label class="form-label" for="regPassword">Password (min 6 chars) *</label>
+              <input type="password" id="regPassword" class="form-control" placeholder="At least 6 characters" minlength="6" required>
+            </div>
+          </div>
+
+          <!-- Student Default Location Fields -->
+          <div id="regStudentFields" class="grid-cols-2-even auth-loc-panel student-tint">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="regHostel">Default Hostel *</label>
+              <select id="regHostel" class="form-control"></select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="regRoomNumber">Room Number *</label>
+              <input type="text" id="regRoomNumber" class="form-control" placeholder="e.g. 214">
+            </div>
+          </div>
+
+          <!-- Admin Default Location Fields -->
+          <div id="regAdminFields" class="grid-cols-2-even auth-loc-panel admin-tint" style="display: none;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="regFacultyBuilding">Faculty / Admin Building *</label>
+              <select id="regFacultyBuilding" class="form-control"></select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="regOfficeNumber">Office Number *</label>
+              <input type="text" id="regOfficeNumber" class="form-control" placeholder="e.g. Estate-02 or G-14">
+            </div>
+          </div>
+
+          <button type="submit" id="registerSubmitBtn" class="btn btn-tomato" style="width: 100%;">
+            🚀 Create Account &amp; Sign In
+          </button>
+        </form>
+
+        <p style="font-size: 0.74rem; color: var(--text-dim); margin-top: 1.05rem; text-align: center;">
+          Protected by per-user salted PBKDF2-HMAC-SHA256 &amp; parameterized SQL.
+        </p>
+      </div>
+
+      <!-- Convenient Demo Credentials Helper Card -->
+      <div class="demo-creds-card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h2 style="font-size: 1.05rem; color: var(--teal); font-weight: 780;">🧪 Seeded Accounts</h2>
+          <span class="badge badge-high" style="text-transform: none;">Password: <code>123456</code></span>
+        </div>
+        <p style="font-size: 0.8rem; color: var(--text-muted);">
+          Click any seeded account to autofill sign-in and verify profile location auto-fill + override behavior:
+        </p>
+
+        <div class="demo-cred-row" onclick="fillDemoCreds('2024471')">
+          <div>
+            <div style="font-weight: 750; font-size: 0.86rem;">🎓 Student (Muhammad Sudais)</div>
+            <div style="font-size: 0.75rem; color: var(--primary-text);">Default: Hostel 8, Room 112</div>
+          </div>
+          <span class="demo-cred-id">2024471</span>
+        </div>
+
+        <div class="demo-cred-row" onclick="fillDemoCreds('ADMIN-01')">
+          <div>
+            <div style="font-weight: 750; font-size: 0.86rem;">🏛️ Admin (Estate Office)</div>
+            <div style="font-size: 0.75rem; color: var(--teal);">Default: Administration Block, Office Estate-01</div>
+          </div>
+          <span class="demo-cred-id">ADMIN-01</span>
+        </div>
+
+        <div class="demo-cred-row" onclick="fillDemoCreds('FAC-301')">
+          <div>
+            <div style="font-weight: 750; font-size: 0.86rem;">👨‍🏫 Faculty (Dr. Khalid Amin)</div>
+            <div style="font-size: 0.75rem; color: var(--text-dim);">Default: FCSE, Office F-301</div>
+          </div>
+          <span class="demo-cred-id">FAC-301</span>
+        </div>
+
+        <div class="demo-cred-row" onclick="fillDemoCreds('STAFF-105')">
+          <div>
+            <div style="font-weight: 750; font-size: 0.86rem;">📚 Staff (Central Library)</div>
+            <div style="font-size: 0.75rem; color: var(--text-dim);">Default: Central Library, Office LIB-105</div>
+          </div>
+          <span class="demo-cred-id">STAFF-105</span>
+        </div>
+
+        <div class="demo-cred-row" onclick="fillDemoCreds('WORKER-E1')">
+          <div>
+            <div style="font-weight: 750; font-size: 0.86rem;">🛠️ Worker (Electrical)</div>
+            <div style="font-size: 0.75rem; color: var(--text-dim);">Dept queue • P1 / IT1 / H1 also active</div>
+          </div>
+          <span class="demo-cred-id">WORKER-E1</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header Navigation -->
+  <header class="top-header">
+    <div class="brand-container">
+      <div class="logo-container" onclick="triggerLogoAnimation()">
+        <svg class="logo-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="60" y1="60" x2="20" y2="25" stroke="#6B8E23" stroke-width="2.5" stroke-dasharray="4 3" opacity="0.9" />
+          <line x1="60" y1="60" x2="100" y2="25" stroke="#3A6B47" stroke-width="2.5" stroke-dasharray="4 3" opacity="0.9" />
+          <line x1="60" y1="60" x2="20" y2="95" stroke="#6B8E23" stroke-width="2.5" stroke-dasharray="4 3" opacity="0.9" />
+          <line x1="60" y1="60" x2="100" y2="95" stroke="#C97A16" stroke-width="2.5" stroke-dasharray="4 3" opacity="0.9" />
+          <circle cx="20" cy="25" r="14" fill="#1E2818" stroke="#84A942" stroke-width="2" />
+          <text x="20" y="29" font-size="9" font-weight="bold" fill="#D4E8AE" text-anchor="middle">IT</text>
+          <circle cx="100" cy="25" r="14" fill="#1E2818" stroke="#5E9C6E" stroke-width="2" />
+          <text x="100" y="29" font-size="8" font-weight="bold" fill="#C4E6CC" text-anchor="middle">ELEC</text>
+          <circle cx="20" cy="95" r="14" fill="#1E2818" stroke="#84A942" stroke-width="2" />
+          <text x="20" y="99" font-size="8" font-weight="bold" fill="#D4E8AE" text-anchor="middle">PLUM</text>
+          <circle cx="100" cy="95" r="14" fill="#1E2818" stroke="#C97A16" stroke-width="2" />
+          <text x="100" y="99" font-size="8" font-weight="bold" fill="#FDE68A" text-anchor="middle">HOST</text>
+          <circle cx="60" cy="60" r="28" fill="#1E2818" stroke="#6B8E23" stroke-width="2" />
+          <circle cx="60" cy="60" r="21" fill="#556B2F" />
+          <path d="M49 60 L57 68 L73 49" stroke="#F8FAFC" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">GIKFix <span class="brand-dot"></span></div>
+        <div class="brand-tagline">Smart Campus Maintenance • GIKI</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div id="currentUserBadge" class="user-badge user-badge-btn" onclick="switchTab('profile')" title="View or edit your profile & default campus location">
+        <span>👤</span>
+        <div style="display: flex; flex-direction: column; line-height: 1.15;">
+          <span id="currentUserName">Not signed in</span>
+          <span id="currentUserDefaultLoc" class="user-loc-pill"></span>
+        </div>
+        <span id="currentUserRole" class="badge badge-dept">Guest</span>
+      </div>
+      <button type="button" id="themeToggleBtn" class="icon-pill-btn" onclick="toggleTheme()" title="Toggle Light/Dark theme">🌙 Dark</button>
+      <button type="button" class="icon-pill-btn logout-btn" onclick="handleLogout()" title="Sign out and revoke session token">↪ Logout</button>
+    </div>
+  </header>
+
+  <!-- Main Application Body -->
+  <main class="main-wrapper" id="appMain" style="display: none;">
+
+    <!-- Role-specific RBAC & Default Location strip -->
+    <div id="roleBanner" class="role-banner"></div>
+
+    <!-- Floating Translucent Pill Navigation Bar -->
+    <div class="nav-dock-wrap">
+      <nav class="nav-tabs" id="mainNavTabs" aria-label="Primary navigation">
+        <div id="navActivePill" class="nav-active-pill" aria-hidden="true"></div>
+        <button class="tab-btn active" data-tab="complaints" onclick="switchTab('complaints')">
+          📋 Complaints
+          <span id="ticketCountBadge" class="tab-badge">0</span>
+        </button>
+        <button class="tab-btn" data-tab="submit" onclick="switchTab('submit')">
+          📝 Submit Complaint
+        </button>
+        <button class="tab-btn" data-tab="submit-image" onclick="switchTab('submit-image')">
+          📷 Submit via Image
+        </button>
+        <button class="tab-btn" data-tab="ai" onclick="switchTab('ai')">
+          🧠 AI
+        </button>
+        <button class="tab-btn" data-tab="stats" onclick="switchTab('stats')">
+          📊 Stats
+        </button>
+        <button class="tab-btn" data-tab="test" onclick="switchTab('test')">
+          🧪 Test
+          <span class="tab-badge" style="font-size: 0.65rem;">QA</span>
+        </button>
+        <button id="workerTabBtn" class="tab-btn" data-tab="worker" onclick="switchTab('worker')" style="display: none;">
+          🛠️ Work Orders
+        </button>
+        <button class="tab-btn" data-tab="profile" onclick="switchTab('profile')">
+          ⚙️ Profile
+        </button>
+      </nav>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: Complaints Feed & Tracking                                   -->
+    <!-- =================================================================== -->
+    <section id="tab-complaints" class="tab-section">
+      <div class="content-layout">
+        <div>
+          <!-- Search, Dropdown Filters & Quick Chips -->
+          <div class="card" style="margin-bottom: 1.25rem; padding: 1.1rem 1.3rem;">
+            <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+              <input type="text" id="searchInput" class="form-control" style="flex: 1; min-width: 220px;" placeholder="🔍 Search by code, title, room, building, keyword..." oninput="filterTickets()">
+              <select id="filterDept" class="form-control" style="width: 155px;" onchange="filterTickets()">
+                <option value="">All Departments</option>
+                <option value="IT">IT &amp; Network</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Plumbing">Plumbing</option>
+                <option value="Hostel">Hostel Admin</option>
+              </select>
+              <select id="filterStatus" class="form-control" style="width: 145px;" onchange="filterTickets()">
+                <option value="">All Statuses</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Assigned">Assigned</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Closed">Closed</option>
+                <option value="Reopened">Reopened</option>
+              </select>
+              <select id="filterPriority" class="form-control" style="width: 140px;" onchange="filterTickets()">
+                <option value="">All Priorities</option>
+                <option value="Critical">Critical</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+            <div class="filter-chips-row">
+              <button type="button" class="filter-chip active" data-chip="all" onclick="setTicketChipFilter('all', this)">All Submissions</button>
+              <button type="button" class="filter-chip" data-chip="default" onclick="setTicketChipFilter('default', this)">✓ Saved Default</button>
+              <button type="button" class="filter-chip" data-chip="custom" onclick="setTicketChipFilter('custom', this)">📍 Custom Override</button>
+              <button type="button" class="filter-chip" data-chip="image" onclick="setTicketChipFilter('image', this)">📷 Image Complaints</button>
+              <span id="filteredCountNote" style="margin-left: auto; font-size: 0.78rem; color: var(--text-dim); align-self: center;"></span>
+            </div>
+          </div>
+
+          <!-- Ticket Feed List -->
+          <div id="ticketsListContainer"></div>
+        </div>
+
+        <!-- Right Side Panel -->
+        <div>
+          <!-- Quick Submission Split Launcher -->
+          <div class="card glass-panel-tint" style="margin-bottom: 1.25rem;">
+            <h3 style="font-size: 1.08rem; margin-bottom: 0.35rem;">Quick Complaint Launch</h3>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.9rem;">
+              Your saved default location auto-fills on both forms and stays editable for cross-campus issues.
+            </p>
+            <div id="sidebarDefaultLocationBox" class="glass-inset" style="margin-bottom: 0.95rem; font-size: 0.82rem;">
+              <div style="color: var(--text-dim); font-size: 0.7rem; font-weight: 750; text-transform: uppercase; letter-spacing: 0.04em;">Saved Default Location</div>
+              <div id="sidebarDefaultLocText" style="font-weight: 780; color: var(--text-main); margin-top: 2px;">Loading...</div>
+              <button type="button" class="btn btn-secondary btn-sm" style="margin-top: 0.5rem; font-size: 0.74rem; padding: 0.28rem 0.7rem;" onclick="switchTab('profile')">⚙️ Edit Default Location</button>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 0.55rem;">
+              <button class="btn btn-primary" style="width: 100%;" onclick="switchTab('submit')">📝 Submit Standard Complaint</button>
+              <button class="btn btn-tomato" style="width: 100%;" onclick="switchTab('submit-image')">📷 Submit Complaint via Image</button>
+            </div>
+          </div>
+
+          <!-- SLA Reference Card -->
+          <div class="card" style="margin-bottom: 1.25rem;">
+            <h3 style="font-size: 1.05rem; margin-bottom: 0.65rem;">Campus Maintenance SLA</h3>
+            <div style="display: flex; flex-direction: column; gap: 0.58rem; font-size: 0.84rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span>⚡ Critical Hazards</span>
+                <span class="badge badge-critical">&lt; 1 Hour</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span>🔥 High Urgency</span>
+                <span class="badge badge-high">4 Hours</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span>🌿 Medium Priority</span>
+                <span class="badge badge-medium">24 Hours</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span>📦 Low / Routine</span>
+                <span class="badge badge-low">48 Hours</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 24/7 AI Concierge CTA -->
+          <div class="card glass-panel-teal">
+            <div style="display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.4rem;">
+              <span style="font-size: 1.4rem;">💬</span>
+              <h4 style="font-size: 1.05rem; font-weight: 800;">24/7 AI Concierge</h4>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.95rem;">
+              Get instant self-help for eduroam Wi-Fi, MCB circuit breakers, and hostel geyser schedules before opening a ticket.
+            </p>
+            <button class="btn btn-tomato" style="width: 100%;" onclick="toggleChatDrawer(true)">Open AI Concierge</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: Submit Complaint (Standard Form with Auto-Fill + Override)   -->
+    <!-- =================================================================== -->
+    <section id="tab-submit" class="tab-section" style="display: none;">
+      <div class="content-layout">
+        <div>
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.2rem;">
+              <div>
+                <h2 style="font-size: 1.38rem; margin-bottom: 0.25rem;">📝 Submit Complaint — Standard Form</h2>
+                <p style="font-size: 0.86rem; color: var(--text-muted);">
+                  Log a text-based campus issue. AI predicts department, urgency score, and SLA as you type.
+                </p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('submit-image')">
+                📷 Switch to Image Flow
+              </button>
+            </div>
+
+            <form id="ticketForm" onsubmit="handleTicketSubmit(event)" novalidate>
+              <div class="grid-cols-2-even">
+                <div class="form-group">
+                  <label class="form-label" for="formCategory">Issue Category *</label>
+                  <select id="formCategory" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="formPeopleAffected">People Affected *</label>
+                  <select id="formPeopleAffected" class="form-control" onchange="triggerAIPrediction()">
+                    <option value="1">1 Person (Single room / desk)</option>
+                    <option value="2-5">2 – 5 People (Roommates / office)</option>
+                    <option value="6-25">6 – 25 People (Floor wing / lab)</option>
+                    <option value="26-100">26 – 100 People (Hostel / Hall)</option>
+                    <option value="100+">100+ People (Campus Building)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="formTitle">Complaint Title *</label>
+                <input type="text" id="formTitle" class="form-control" placeholder="e.g. Electric wall socket sparking near desk" required oninput="triggerAIPrediction(); clearFieldError('formTitleErr')">
+                <div id="formTitleErr" class="field-error">Please enter a clear complaint title (at least 5 characters).</div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="formDescription">Detailed Description *</label>
+                <textarea id="formDescription" class="form-control" rows="4" placeholder="Describe symptoms, visible hazards, and when the issue started..." required oninput="triggerAIPrediction(); clearFieldError('formDescErr')"></textarea>
+                <div id="formDescErr" class="field-error">Please describe the issue (at least 8 characters).</div>
+              </div>
+
+              <!-- Smart Auto-Fill + Manual Override Target Location Box -->
+              <div id="stdLocationBox" class="location-smart-box is-default">
+                <div class="location-smart-header">
+                  <div>
+                    <strong style="font-size: 0.92rem;">📍 Target Campus Location</strong>
+                    <span id="stdLocStatusBadge" class="badge badge-default-loc" style="margin-left: 0.45rem;">✓ Using Saved Default</span>
+                  </div>
+                  <button type="button" id="stdResetLocBtn" class="btn btn-secondary btn-sm" style="display: none;" onclick="applyDefaultLocationToForm('std')">
+                    ↺ Reset to Saved Default
+                  </button>
+                </div>
+
+                <div class="scope-pills">
+                  <button type="button" id="stdScopeHostelBtn" class="scope-pill active" onclick="setFormLocationScope('std', 'hostel')">🏠 Hostel &amp; Room</button>
+                  <button type="button" id="stdScopeFacultyBtn" class="scope-pill" onclick="setFormLocationScope('std', 'faculty')">🏛️ Faculty / Office Building</button>
+                </div>
+
+                <div id="stdHostelFields" class="grid-cols-2-even">
+                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <label class="form-label" for="stdHostel">Hostel *</label>
+                    <select id="stdHostel" class="form-control" onchange="onLocationFieldChange('std')"></select>
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <label class="form-label" for="stdRoom">Room / Spot *</label>
+                    <input type="text" id="stdRoom" class="form-control" placeholder="e.g. 112 or Wing B Washroom" oninput="onLocationFieldChange('std')">
+                  </div>
+                </div>
+
+                <div id="stdFacultyFields" class="grid-cols-2-even" style="display: none;">
+                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <label class="form-label" for="stdFacultyBuilding">Faculty / Admin Building *</label>
+                    <select id="stdFacultyBuilding" class="form-control" onchange="onLocationFieldChange('std')"></select>
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <label class="form-label" for="stdOffice">Office / Lab / Room *</label>
+                    <input type="text" id="stdOffice" class="form-control" placeholder="e.g. Estate-01, CS Lab 2, LH-1" oninput="onLocationFieldChange('std')">
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label" for="formLocationType">Area Type (for SLA Priority Weighting)</label>
+                  <select id="formLocationType" class="form-control" onchange="triggerAIPrediction()">
+                    <option value="Hostel Student Room">Hostel Student Room</option>
+                    <option value="Hostel Common Washroom">Hostel Common Washroom</option>
+                    <option value="Hostel Mess / Dining Hall">Hostel Mess / Dining Hall</option>
+                    <option value="Faculty / Admin Office">Faculty / Admin Office</option>
+                    <option value="Computer Lab / Academic Lab">Computer Lab / Academic Lab</option>
+                    <option value="Lecture Hall / Classroom">Lecture Hall / Classroom</option>
+                    <option value="Library / Reading Hall">Library / Reading Hall</option>
+                    <option value="Server Room / Telecom Closet">Server Room / Telecom Closet</option>
+                  </select>
+                </div>
+                <div id="stdLocErr" class="field-error">Please specify both building/hostel and room/office number.</div>
+              </div>
+
+              <div style="display: flex; gap: 0.85rem; align-items: center; margin-top: 1.25rem;">
+                <button type="submit" id="submitBtn" class="btn btn-tomato" style="flex: 1;">
+                  🚀 Dispatch Standard Complaint
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="resetForm()">Clear</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right Side Panel: Live AI Classification Card -->
+        <div>
+          <div class="ai-preview-box">
+            <div class="ai-radar-scan"></div>
+            <div class="ai-preview-header">
+              <span class="ai-preview-title">
+                🤖 Live AI Triage
+                <span id="aiEngineBadge" class="badge" style="background: var(--primary); color: #fff; font-size: 0.66rem; text-transform: none;">Gemini 3.8 Flash Hybrid</span>
+              </span>
+              <span id="aiConfidenceBadge" class="badge badge-dept">Ready</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.85rem;">
+              Real-time department routing &amp; SLA urgency estimation as you type:
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.88rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: var(--text-muted); font-weight: 600;">Department:</span>
+                <span id="aiDeptPreview" class="badge badge-dept">Pending</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: var(--text-muted); font-weight: 600;">Priority:</span>
+                <span id="aiPriorityBadge" class="badge badge-medium">Medium</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: var(--text-muted); font-weight: 600;">Urgency Score:</span>
+                <span id="aiScorePreview" style="font-weight: 850; color: var(--teal);">-- / 100</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: var(--text-muted); font-weight: 600;">Target SLA:</span>
+                <span id="aiSLAPreview" style="font-weight: 850;">24 Hours</span>
+              </div>
+            </div>
+
+            <div style="margin-top: 1rem; border-top: 1px solid var(--border-subtle); padding-top: 0.75rem;">
+              <div style="font-size: 0.76rem; color: var(--text-dim); margin-bottom: 0.35rem; font-weight: 750;">Detected Keywords:</div>
+              <div id="aiKeywordsTags" class="ai-tags-row">
+                <span style="font-size: 0.78rem; color: var(--text-dim);">Start typing to detect urgency signals...</span>
+              </div>
+            </div>
+
+            <div id="aiReviewNotice" style="margin-top: 0.9rem; display: none; background: var(--amber-subtle); border: 1.5px solid var(--amber); padding: 0.65rem; border-radius: var(--radius-sm); font-size: 0.78rem; color: var(--amber); font-weight: 700;"></div>
+          </div>
+
+          <div class="card" style="font-size: 0.82rem; color: var(--text-muted);">
+            <strong style="color: var(--text-main); display: block; margin-bottom: 0.35rem;">💡 Reporting outside your saved room/office?</strong>
+            Simply switch between <strong>Hostel</strong> and <strong>Faculty / Office Building</strong> or pick another room above. GIKFix tags the complaint as a <strong>Custom Override</strong> while preserving your account role &amp; ID.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: Submit Complaint via Image (Dedicated Visual Flow)           -->
+    <!-- =================================================================== -->
+    <section id="tab-submit-image" class="tab-section" style="display: none;">
+      <div class="content-layout">
+        <div>
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.15rem;">
+              <div>
+                <h2 style="font-size: 1.38rem; margin-bottom: 0.25rem;">📷 Submit Complaint via Image</h2>
+                <p style="font-size: 0.86rem; color: var(--text-muted);">
+                  Upload or capture a photo of the fault. YOLO + VisionTriageSubAgent automatically suggests the category, severity, and summary.
+                </p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('submit')">
+                📝 Switch to Standard Form
+              </button>
+            </div>
+
+            <form id="imageTicketForm" onsubmit="handleImageTicketSubmit(event)" novalidate>
+              <!-- Dedicated Dropzone + Browse + Camera -->
+              <div class="form-group">
+                <label class="form-label">1. Upload or Capture Fault Photo * <span style="color: var(--text-dim); font-weight: 500;">(PNG, JPG, WEBP • max 8 MB)</span></label>
+                <div id="imgFlowDropzone" class="image-upload-hero" onclick="document.getElementById('imgFlowFileInput').click()">
+                  <div style="font-size: 2rem; margin-bottom: 0.35rem;">📸</div>
+                  <div style="font-weight: 800; color: var(--text-main); margin-bottom: 0.25rem;">Drag &amp; drop a campus maintenance photo here</div>
+                  <div style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.85rem;">Or choose from device / capture directly using camera</div>
+                  <div style="display: flex; justify-content: center; gap: 0.65rem; flex-wrap: wrap;" onclick="event.stopPropagation()">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('imgFlowFileInput').click()">📁 Browse Image</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('imgFlowCameraInput').click()">📱 Take Photo (Camera)</button>
+                  </div>
+                  <input type="file" id="imgFlowFileInput" accept="image/png,image/jpeg,image/webp,image/gif" style="display: none;" onchange="handleImgFlowFile(this)">
+                  <input type="file" id="imgFlowCameraInput" accept="image/*" capture="environment" style="display: none;" onchange="handleImgFlowFile(this)">
+                </div>
+                <div id="imgFlowFileErr" class="field-error">Please attach a valid image file (PNG, JPG, or WEBP under 8 MB).</div>
+
+                <!-- Image Preview Stage -->
+                <div id="imgFlowPreviewStage" class="image-preview-stage" style="display: none;">
+                  <img id="imgFlowPreviewImg" src="" alt="Uploaded complaint photo">
+                  <div class="image-meta-bar">
+                    <span id="imgFlowMetaText">photo.jpg • 0 KB</span>
+                    <div style="display: flex; gap: 0.45rem;">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="runImageFlowVisionAnalysis()">🤖 Re-run AI Detection</button>
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="clearImgFlowPhoto()">✕ Remove</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Editable Issue Details (auto-assisted by Vision AI) -->
+              <div class="grid-cols-2-even">
+                <div class="form-group">
+                  <label class="form-label" for="imgFormCategory">Detected / Chosen Category *</label>
+                  <select id="imgFormCategory" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="imgFormPeople">People Affected *</label>
+                  <select id="imgFormPeople" class="form-control">
+                    <option value="1">1 Person</option>
+                    <option value="2-5" selected>2 – 5 People</option>
+                    <option value="6-25">6 – 25 People</option>
+                    <option value="26-100">26 – 100 People</option>
+                    <option value="100+">100+ People</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="imgFormTitle">Issue Title *</label>
+                <input type="text" id="imgFormTitle" class="form-control" placeholder="Auto-filled from AI detection or type manually..." required oninput="clearFieldError('imgTitleErr')">
+                <div id="imgTitleErr" class="field-error">Please provide a short title for this image complaint.</div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="imgFormDescription">Observation / Context *</label>
+                <textarea id="imgFormDescription" class="form-control" rows="3" placeholder="Add any helpful notes about what is visible in the photo..." required oninput="clearFieldError('imgDescErr')"></textarea>
+                <div id="imgDescErr" class="field-error">Please enter a brief description of the pictured issue.</div>
+              </div>
+
+              <!-- Smart Auto-Fill + Manual Override Target Location Box (Image Flow) -->
+              <div id="imgLocationBox" class="location-smart-box is-default">
+                <div class="location-smart-header">
+                  <div>
+                    <strong style="font-size: 0.92rem;">📍 Target Campus Location</strong>
+                    <span id="imgLocStatusBadge" class="badge badge-default-loc" style="margin-left: 0.45rem;">✓ Using Saved Default</span>
+                  </div>
+                  <button type="button" id="imgResetLocBtn" class="btn btn-secondary btn-sm" style="display: none;" onclick="applyDefaultLocationToForm('img')">
+                    ↺ Reset to Saved Default
+                  </button>
+                </div>
+
+                <div class="scope-pills">
+                  <button type="button" id="imgScopeHostelBtn" class="scope-pill active" onclick="setFormLocationScope('img', 'hostel')">🏠 Hostel &amp; Room</button>
+                  <button type="button" id="imgScopeFacultyBtn" class="scope-pill" onclick="setFormLocationScope('img', 'faculty')">🏛️ Faculty / Office Building</button>
+                </div>
+
+                <div id="imgHostelFields" class="grid-cols-2-even">
+                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <label class="form-label" for="imgHostel">Hostel *</label>
+                    <select id="imgHostel" class="form-control" onchange="onLocationFieldChange('img')"></select>
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <label class="form-label" for="imgRoom">Room / Spot *</label>
+                    <input type="text" id="imgRoom" class="form-control" placeholder="e.g. 112" oninput="onLocationFieldChange('img')">
+                  </div>
+                </div>
+
+                <div id="imgFacultyFields" class="grid-cols-2-even" style="display: none;">
+                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <label class="form-label" for="imgFacultyBuilding">Faculty / Admin Building *</label>
+                    <select id="imgFacultyBuilding" class="form-control" onchange="onLocationFieldChange('img')"></select>
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <label class="form-label" for="imgOffice">Office / Lab / Room *</label>
+                    <input type="text" id="imgOffice" class="form-control" placeholder="e.g. Estate-01" oninput="onLocationFieldChange('img')">
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label" for="imgFormLocationType">Area Type</label>
+                  <select id="imgFormLocationType" class="form-control">
+                    <option value="Hostel Student Room">Hostel Student Room</option>
+                    <option value="Hostel Common Washroom">Hostel Common Washroom</option>
+                    <option value="Faculty / Admin Office">Faculty / Admin Office</option>
+                    <option value="Computer Lab / Academic Lab">Computer Lab / Academic Lab</option>
+                    <option value="Lecture Hall / Classroom">Lecture Hall / Classroom</option>
+                    <option value="Library / Reading Hall">Library / Reading Hall</option>
+                  </select>
+                </div>
+                <div id="imgLocErr" class="field-error">Please complete the target location fields.</div>
+              </div>
+
+              <div style="display: flex; gap: 0.85rem; margin-top: 1.2rem;">
+                <button type="submit" id="imgSubmitBtn" class="btn btn-tomato" style="flex: 1;">
+                  📷 Dispatch Image Complaint
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="resetImageForm()">Clear</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right Side Panel: Vision Detection Output -->
+        <div>
+          <div class="ai-preview-box">
+            <div class="ai-radar-scan"></div>
+            <div class="ai-preview-header">
+              <span class="ai-preview-title">🎯 Vision AI Detection</span>
+              <span id="imgVisionConfBadge" class="badge badge-yolo">Waiting for photo</span>
+            </div>
+            <div id="imgVisionPanelBody" style="font-size: 0.84rem; color: var(--text-muted);">
+              Attach a photo on the left to automatically run <strong>YOLO object detection → VisionTriageSubAgent</strong> and pre-fill issue metadata.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: Dedicated AI Workspace                                       -->
+    <!-- =================================================================== -->
+    <section id="tab-ai" class="tab-section" style="display: none;">
+      <div class="card glass-panel-tint" style="margin-bottom: 1.35rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <h2 class="section-title">🧠 GIKFix AI Workspace</h2>
+            <p class="section-subtitle">
+              Draft &amp; triage complaints, detect duplicates across SQLite tickets, classify fault photos, and inspect RAG / Tool Calling / MCP / Skills.
+            </p>
+          </div>
+          <span id="capModelBadge" class="badge badge-dept" style="font-size: 0.78rem;">gemini-3.8-flash</span>
+        </div>
+      </div>
+
+      <!-- Row 1: Interactive Drafter + Duplicate Detector & Image Classifier -->
+      <div class="grid-cols-2" style="margin-bottom: 1.25rem;">
+        <!-- One-Prompt Autonomous Formal Complaint Writer & Duplicate Detector -->
+        <div class="card">
+          <h3 style="font-size: 1.12rem; margin-bottom: 0.3rem;">✨ One-Prompt Autonomous Complaint Writer</h3>
+          <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.85rem;">
+            Just type a quick prompt (e.g. <em>"burning socket in my room"</em> or <em>"water leaking in Hostel 5 washroom"</em>). AI automatically understands the issue, writes a <strong>formal complaint title &amp; description</strong>, resolves your location, checks duplicates, and submits it for you.
+          </p>
+          <div class="form-group" style="margin-bottom: 0.75rem;">
+            <textarea id="aiDraftInput" class="form-control" rows="3" placeholder="Just type your problem in plain words... e.g. 'My room socket is burning and sparking' or 'Water leaking from ceiling pipe in Hostel 5'"></textarea>
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.9rem;">
+            <button type="button" id="aiAutoSubmitBtn" class="btn btn-tomato btn-sm" onclick="runAiOnePromptAutoSubmit()">⚡ Auto-Write &amp; Submit Complaint</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="runAiWorkspaceDraft()">✨ Write Formal Draft</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="runAiWorkspaceDuplicates()">🔎 Check Duplicates</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('aiDraftInput').value='Wall socket near my desk is burning and giving off smoke'; runAiWorkspaceDraft()">Try Sample</button>
+          </div>
+
+          <div id="aiDraftResultBox" class="glass-inset" style="display: none; margin-bottom: 0.85rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.5rem;">
+              <strong id="aiDraftTitleOut" style="font-size: 0.95rem;">Formal Complaint Title</strong>
+              <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
+                <span id="aiDraftDeptOut" class="badge badge-dept">Electrical</span>
+                <span id="aiDraftPrioOut" class="badge badge-critical">Critical</span>
+                <span id="aiDraftConfOut" class="badge badge-low">94%</span>
+              </div>
+            </div>
+            <div id="aiDraftLocationOut" style="font-size: 0.78rem; color: var(--teal); font-weight: 700; margin-bottom: 0.45rem;"></div>
+            <p id="aiDraftDescOut" style="font-size: 0.83rem; color: var(--text-muted); white-space: pre-line; margin-bottom: 0.8rem;"></p>
+            <div id="aiDraftActionsRow" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn-tomato btn-sm" onclick="submitLastAiDraftDirectly()">🚀 Submit This Formal Complaint</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="applyDraftToComplaint()">📝 Edit in Standard Form</button>
+            </div>
+          </div>
+
+          <div id="aiDuplicatesContainer"></div>
+        </div>
+
+        <!-- AI Image Issue Classifier -->
+        <div class="card">
+          <h3 style="font-size: 1.1rem; margin-bottom: 0.35rem;">🎯 Image-Based Issue Classifier</h3>
+          <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.85rem;">
+            Upload any maintenance photo to classify department, hazard severity, YOLO object detections, and transfer directly to the Image Complaint form.
+          </p>
+          <div id="aiImgDropzone" class="dropzone" onclick="document.getElementById('aiImgInput').click()" style="margin-bottom: 0.85rem;">
+            📷 Drop or click to analyze an image with YOLO + VisionTriageSubAgent
+            <input type="file" id="aiImgInput" accept="image/*" style="display: none;" onchange="handleAiWorkspaceImage(this)">
+          </div>
+          <div id="aiImgResultBox" style="display: none;">
+            <div style="display: flex; gap: 0.85rem; align-items: flex-start; margin-bottom: 0.75rem;">
+              <img id="aiImgThumb" src="" alt="Analyzed photo" style="width: 110px; height: 86px; object-fit: cover; border-radius: 8px; border: 1.5px solid var(--amber);">
+              <div style="flex: 1; font-size: 0.83rem;">
+                <div style="display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.4rem;">
+                  <span id="aiImgDeptBadge" class="badge badge-dept">--</span>
+                  <span id="aiImgPrioBadge" class="badge badge-medium">--</span>
+                  <span id="aiImgConfBadge" class="badge badge-yolo">--</span>
+                </div>
+                <div id="aiImgSummaryText" style="color: var(--text-muted);"></div>
+              </div>
+            </div>
+            <div id="aiImgDetectionsOut" style="margin-bottom: 0.75rem;"></div>
+            <button type="button" class="btn btn-tomato btn-sm" onclick="applyVisionResultToImageComplaint()">📷 Apply to Image Complaint</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: CS325 Deep Architecture Inspector (RAG, Tools, MCP, Skills/Sub-Agents) -->
+      <div class="grid-cols-2" style="gap: 1.25rem;">
+        <div class="card">
+          <h3 style="font-size: 1.02rem; margin-bottom: 0.35rem;">📚 RAG Pipeline (TF-IDF + Citations)</h3>
+          <p style="font-size: 0.79rem; color: var(--text-muted); margin-bottom: 0.6rem;">
+            Searches campus KB, SOP policies, skill docs, and resolved SQLite tickets.
+          </p>
+          <div style="display: flex; gap: 0.45rem;">
+            <input type="text" id="ragQueryInput" class="form-control" value="eduroam wifi PEAP login failed" placeholder="Ask campus policy / troubleshooting...">
+            <button class="btn btn-primary btn-sm" onclick="demoRagQuery()">Search</button>
+          </div>
+          <pre id="ragDemoOutput" class="ai-cap-output">Click "Search" to retrieve top-k cited chunks.</pre>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size: 1.02rem; margin-bottom: 0.35rem;">🛠️ Structured Tool Calling</h3>
+          <p style="font-size: 0.79rem; color: var(--text-muted); margin-bottom: 0.6rem;">
+            Invoke registered Gemini/MCP tools via <code>POST /api/tools/call</code>.
+          </p>
+          <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+            <button class="btn btn-secondary btn-sm" onclick="demoListTools()">List Tools</button>
+            <button class="btn btn-primary btn-sm" onclick="demoCallTool('classify_complaint', {text: 'Electric wall socket sparking in Hostel 8'})">Classify</button>
+            <button class="btn btn-primary btn-sm" onclick="demoCallTool('lookup_ticket', {ticket_ref: 'GIK-2026-0001'})">Lookup Ticket</button>
+            <button class="btn btn-primary btn-sm" onclick="demoCallTool('list_available_workers', {department: 'Electrical'})">Workers</button>
+          </div>
+          <pre id="toolsDemoOutput" class="ai-cap-output">Select a tool button to execute live.</pre>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size: 1.02rem; margin-bottom: 0.35rem;">🔌 MCP Server (JSON-RPC 2.0)</h3>
+          <p style="font-size: 0.79rem; color: var(--text-muted); margin-bottom: 0.6rem;">
+            Runs over stdio (<code>python mcp_server.py</code>) and HTTP bridge (<code>POST /api/mcp</code>).
+          </p>
+          <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+            <button class="btn btn-primary btn-sm" onclick="demoMcpCall('initialize', {})">initialize</button>
+            <button class="btn btn-primary btn-sm" onclick="demoMcpCall('tools/list', {})">tools/list</button>
+            <button class="btn btn-primary btn-sm" onclick="demoMcpCall('resources/list', {})">resources/list</button>
+            <button class="btn btn-primary btn-sm" onclick="demoMcpCall('tools/call', {name: 'get_campus_analytics', arguments: {}})">tools/call</button>
+          </div>
+          <pre id="mcpDemoOutput" class="ai-cap-output">Send an MCP JSON-RPC 2.0 request to inspect live response.</pre>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size: 1.02rem; margin-bottom: 0.35rem;">🧩 Skills, Sub-Agents &amp; YOLO Vision</h3>
+          <p style="font-size: 0.79rem; color: var(--text-muted); margin-bottom: 0.6rem;">
+            Inspect declarative <code>skills/*/SKILL.md</code> SOPs, sub-agents, and YOLO status.
+          </p>
+          <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+            <button class="btn btn-secondary btn-sm" onclick="demoLoadSkills()">List Skills</button>
+            <button class="btn btn-primary btn-sm" onclick="demoRunSkill('electrical-hazard', 'Sparking socket with smoke in room 112')">Hazard Skill</button>
+            <button class="btn btn-secondary btn-sm" onclick="demoLoadSubagents()">Sub-Agents</button>
+            <button class="btn btn-tomato btn-sm" onclick="demoVisionStatus()">YOLO Status</button>
+          </div>
+          <pre id="skillsDemoOutput" class="ai-cap-output">Inspect declarative skills, sub-agents, or YOLO status.</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 5: Dedicated Stats Section (Real SQLite Aggregations)           -->
+    <!-- =================================================================== -->
+    <section id="tab-stats" class="tab-section" style="display: none;">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-title">📊 Campus Maintenance Stats &amp; Analytics</h2>
+          <p class="section-subtitle">Live SQLite aggregations across status, category, hostel vs. faculty buildings, trends, and default vs. override locations.</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+          <div class="range-pills" id="statsRangePills">
+            <button type="button" class="range-pill" data-range="24h" onclick="setStatsRange('24h', this)">24h</button>
+            <button type="button" class="range-pill" data-range="7d" onclick="setStatsRange('7d', this)">7d</button>
+            <button type="button" class="range-pill" data-range="30d" onclick="setStatsRange('30d', this)">30d</button>
+            <button type="button" class="range-pill" data-range="90d" onclick="setStatsRange('90d', this)">90d</button>
+            <button type="button" class="range-pill active" data-range="all" onclick="setStatsRange('all', this)">All Time</button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="loadStats()">🔄 Refresh</button>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="grid-cols-4" style="margin-bottom: 1.35rem;">
+        <div class="card metric-card">
+          <div class="metric-icon">📦</div>
+          <div>
+            <div id="metricTotalTickets" class="metric-value">0</div>
+            <div class="metric-label">Total Complaints</div>
+          </div>
+        </div>
+        <div class="card metric-card">
+          <div class="metric-icon metric-icon-danger">🚨</div>
+          <div>
+            <div id="metricCriticalCount" class="metric-value" style="color: var(--danger);">0</div>
+            <div class="metric-label">Critical Priority</div>
+          </div>
+        </div>
+        <div class="card metric-card">
+          <div class="metric-icon metric-icon-teal">✅</div>
+          <div>
+            <div id="metricResolutionRate" class="metric-value" style="color: var(--teal);">0%</div>
+            <div class="metric-label">Resolution Rate</div>
+          </div>
+        </div>
+        <div class="card metric-card">
+          <div class="metric-icon metric-icon-amber">📍</div>
+          <div>
+            <div id="metricOverrideRate" class="metric-value" style="color: var(--amber);">0%</div>
+            <div class="metric-label">Custom Location Overrides</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 1: Status, Department, Priority -->
+      <div class="grid-cols-3" style="margin-bottom: 1.35rem;">
+        <div class="card">
+          <h3 style="font-size: 1.05rem; margin-bottom: 0.9rem;">Status Breakdown</h3>
+          <div id="statusBarsContainer" style="display: flex; flex-direction: column; gap: 0.72rem;"></div>
+        </div>
+        <div class="card">
+          <h3 style="font-size: 1.05rem; margin-bottom: 0.9rem;">Department &amp; Category</h3>
+          <div id="deptBarsContainer" style="display: flex; flex-direction: column; gap: 0.72rem;"></div>
+          <div id="categoryChipsContainer" style="margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid var(--border-subtle); display: flex; flex-wrap: wrap; gap: 0.35rem;"></div>
+        </div>
+        <div class="card">
+          <h3 style="font-size: 1.05rem; margin-bottom: 0.9rem;">Priority Severity</h3>
+          <div id="prioBarsContainer" style="display: flex; flex-direction: column; gap: 0.72rem;"></div>
+        </div>
+      </div>
+
+      <!-- Row 2: Hostel vs Faculty Building & Auto-Fill vs Override -->
+      <div class="grid-cols-2" style="margin-bottom: 1.35rem;">
+        <div class="card">
+          <h3 style="font-size: 1.05rem; margin-bottom: 0.45rem;">🏠 Hostels vs. 🏛️ Faculty / Admin Buildings</h3>
+          <p style="font-size: 0.8rem; color: var(--text-muted);">Distribution of complaints across residential hostels vs. academic/office buildings.</p>
+          <div id="scopeSegmentedBar" class="segmented-bar"></div>
+          <div id="scopeSummaryRow" style="display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 750; margin-bottom: 0.9rem;"></div>
+          <div class="grid-cols-2-even">
+            <div>
+              <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 800; color: var(--text-dim); margin-bottom: 0.4rem;">Top Hostels</div>
+              <div id="topHostelsList" style="display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.82rem;"></div>
+            </div>
+            <div>
+              <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 800; color: var(--text-dim); margin-bottom: 0.4rem;">Top Faculty / Offices</div>
+              <div id="topFacultyList" style="display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.82rem;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size: 1.05rem; margin-bottom: 0.45rem;">📍 Saved Default vs. Custom Override &amp; Input Mode</h3>
+          <p style="font-size: 0.8rem; color: var(--text-muted);">Tracks how often reporters submit at their saved profile default vs. overriding for another campus building.</p>
+          <div id="overrideSegmentedBar" class="segmented-bar"></div>
+          <div id="overrideSummaryRow" style="display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 750; margin-bottom: 0.9rem;"></div>
+          <div id="overrideByRoleContainer" style="display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.82rem; margin-bottom: 0.9rem;"></div>
+          <div id="submissionModeRow" style="padding-top: 0.7rem; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; font-size: 0.82rem;"></div>
+        </div>
+      </div>
+
+      <!-- Row 3: Resolution Trends + NLP Benchmark -->
+      <div class="content-layout">
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+            <h3 style="font-size: 1.05rem;">📈 Submission &amp; Resolution Trend</h3>
+            <div style="display: flex; gap: 0.85rem; font-size: 0.76rem; font-weight: 700;">
+              <span style="color: var(--primary);">■ Submitted</span>
+              <span style="color: var(--teal);">■ Resolved/Closed</span>
+            </div>
+          </div>
+          <div id="trendsChartContainer" class="trend-chart"></div>
+        </div>
+
+        <div class="card glass-panel-teal">
+          <h3 style="font-size: 1.05rem; margin-bottom: 0.45rem;">🤖 AI &amp; Concierge KPIs</h3>
+          <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.45rem;">
+            <span>Chatbot Self-Help Deflection:</span>
+            <strong id="metricChatDeflection" style="color: var(--teal);">--%</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.9rem;">
+            <span>Avg Feedback Rating:</span>
+            <strong id="metricAvgRating">⭐ 5.0</strong>
+          </div>
+          <div class="glass-inset" style="margin-bottom: 0.9rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 0.84rem; font-weight: 750;">210-Item Holdout Accuracy:</span>
+              <span id="benchmarkAccuracyBadge" style="font-size: 1.2rem; font-weight: 850; color: var(--primary-text);">85.19%</span>
+            </div>
+            <div style="font-size: 0.74rem; color: var(--text-dim); margin-top: 2px;">Target &ge; 85% first-attempt routing accuracy</div>
+          </div>
+          <button class="btn btn-primary btn-sm" style="width: 100%;" onclick="runLiveBenchmark()">🔄 Re-Run 210 Benchmark</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 6: Dedicated Test Section (Developer / QA Console)              -->
+    <!-- =================================================================== -->
+    <section id="tab-test" class="tab-section" style="display: none;">
+      <div class="qa-banner">
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <span class="badge badge-high">DEV / QA CONSOLE</span>
+            <h2 style="font-size: 1.25rem; font-weight: 850;">🧪 GIKFix System &amp; Auto-Fill Verification Console</h2>
+          </div>
+          <p style="font-size: 0.83rem; color: var(--text-muted); margin-top: 0.25rem;">
+            Intended for developers and QA testing: check API/DB health, generate realistic sample complaints, inspect AI latency, and verify Student/Admin auto-fill + override behavior.
+          </p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="runHealthCheck()">🩺 Ping API &amp; DB Health</button>
+      </div>
+
+      <div class="grid-cols-2" style="margin-bottom: 1.25rem;">
+        <!-- Panel 1: API & DB Health -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem;">
+            <h3 style="font-size: 1.05rem;">🩺 API &amp; SQLite Health Check</h3>
+            <span id="healthStatusBadge" class="badge badge-low">Not checked</span>
+          </div>
+          <div id="healthMetricsGrid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.55rem; margin-bottom: 0.75rem; font-size: 0.82rem;"></div>
+          <pre id="healthOutputPre" class="ai-cap-output">Click "Ping API &amp; DB Health" to inspect live database tables, schema migration columns, and AI readiness.</pre>
+        </div>
+
+        <!-- Panel 2: Sample Complaint Generators -->
+        <div class="card">
+          <h3 style="font-size: 1.05rem; margin-bottom: 0.35rem;">⚡ Mock / Sample Complaint Generators</h3>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.8rem;">
+            Creates real SQLite complaints under your signed-in account to verify auto-fill defaults, cross-building overrides, and image submissions.
+          </p>
+          <div class="grid-cols-2-even" style="margin-bottom: 0.75rem;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="generateQaSample('student_default')">🎓 Student Default</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="generateQaSample('admin_default')">🏛️ Admin Default</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="generateQaSample('cross_building_override')">📍 Cross-Building Override</button>
+            <button type="button" class="btn btn-tomato btn-sm" onclick="generateQaSample('image_complaint')">📷 Image Complaint</button>
+          </div>
+          <div id="qaSampleResultBanner" style="display: none; margin-bottom: 0.55rem;"></div>
+          <pre id="qaSampleOutputPre" class="ai-cap-output">Click any sample generator above to create &amp; inspect a live complaint record.</pre>
+        </div>
+
+        <!-- Panel 3: AI Endpoint Latency & Response Inspector -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+            <h3 style="font-size: 1.05rem;">⏱️ AI Endpoint Latency &amp; Response Inspector</h3>
+            <span id="qaLatencyBadge" class="badge badge-dept">-- ms</span>
+          </div>
+          <div style="display: flex; gap: 0.5rem; margin-bottom: 0.6rem;">
+            <select id="qaEndpointSelect" class="form-control" onchange="loadQaEndpointTemplate()">
+              <option value="POST /api/ai/live-predict">POST /api/ai/live-predict</option>
+              <option value="POST /api/ai/draft">POST /api/ai/draft</option>
+              <option value="POST /api/ai/duplicates">POST /api/ai/duplicates</option>
+              <option value="POST /api/rag/query">POST /api/rag/query</option>
+              <option value="GET /api/ai/agent-status">GET /api/ai/agent-status</option>
+              <option value="GET /api/vision/status">GET /api/vision/status</option>
+              <option value="POST /api/mcp">POST /api/mcp</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-sm" onclick="runQaEndpointInspector()">▶ Run</button>
+          </div>
+          <textarea id="qaPayloadTextarea" class="form-control" rows="4" style="font-family: ui-monospace, monospace; font-size: 0.78rem;"></textarea>
+          <pre id="qaInspectorOutputPre" class="ai-cap-output">Choose an endpoint and click "Run" to measure response time and inspect raw JSON.</pre>
+        </div>
+
+        <!-- Panel 4: Role & Auto-Fill Verification Checklist -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem;">
+            <h3 style="font-size: 1.05rem;">✅ Role &amp; Auto-Fill Verification Checklist</h3>
+            <button type="button" class="btn btn-tomato btn-sm" onclick="runAutoFillVerificationChecklist()">▶ Run Live Checks</button>
+          </div>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+            Programmatically validates your DB profile defaults, Standard &amp; Image form pre-fill, override flag toggle, and reset behavior.
+          </p>
+          <div id="qaChecklistContainer" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 7: Worker Work Orders                                           -->
+    <!-- =================================================================== -->
+    <section id="tab-worker" class="tab-section" style="display: none;">
+      <div class="card" style="margin-bottom: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <h2 style="font-size: 1.3rem;">🛠️ Maintenance Work Orders</h2>
+            <p style="font-size: 0.86rem; color: var(--text-muted);">Assigned technician queue for field repairs and real-time status transitions.</p>
+          </div>
+          <span class="badge badge-dept" id="workerDeptIndicator">Department</span>
+        </div>
+      </div>
+      <div id="workerTicketsContainer"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 8: Profile & Default Location Settings                          -->
+    <!-- =================================================================== -->
+    <section id="tab-profile" class="tab-section" style="display: none;">
+      <div class="content-layout">
+        <div>
+          <div class="card">
+            <h2 style="font-size: 1.35rem; margin-bottom: 0.3rem;">⚙️ Profile &amp; Default Campus Location</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+              Update your saved default location. Both <strong>Submit Complaint</strong> and <strong>Submit via Image</strong> automatically pre-fill from these settings.
+            </p>
+
+            <form id="profileForm" onsubmit="handleProfileSave(event)" novalidate>
+              <div class="grid-cols-2-even">
+                <div class="form-group">
+                  <label class="form-label" for="profRegNo">GIKI ID / Reg No</label>
+                  <input type="text" id="profRegNo" class="form-control" disabled>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="profRole">Account Role</label>
+                  <input type="text" id="profRole" class="form-control" disabled>
+                </div>
+              </div>
+
+              <div class="grid-cols-2-even">
+                <div class="form-group">
+                  <label class="form-label" for="profName">Display Name *</label>
+                  <input type="text" id="profName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="profEmail">Email</label>
+                  <input type="email" id="profEmail" class="form-control" disabled>
+                </div>
+              </div>
+
+              <!-- Student Default Location Block -->
+              <div id="profStudentLocGroup" class="auth-loc-panel student-tint" style="padding: 1.05rem; margin-bottom: 1.15rem;">
+                <div style="font-weight: 780; font-size: 0.9rem; margin-bottom: 0.7rem;">🎓 Student Default Residential Location</div>
+                <div class="grid-cols-2-even">
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="profHostel">Default Hostel *</label>
+                    <select id="profHostel" class="form-control" onchange="updateProfilePreview()"></select>
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="profRoomNumber">Default Room Number *</label>
+                    <input type="text" id="profRoomNumber" class="form-control" placeholder="e.g. 112" oninput="updateProfilePreview()">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Admin / Faculty / Staff Default Location Block -->
+              <div id="profAdminLocGroup" class="auth-loc-panel admin-tint" style="padding: 1.05rem; margin-bottom: 1.15rem; display: none;">
+                <div style="font-weight: 780; font-size: 0.9rem; margin-bottom: 0.7rem;">🏛️ Admin / Faculty Default Building &amp; Office</div>
+                <div class="grid-cols-2-even">
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="profFacultyBuilding">Faculty / Admin Building *</label>
+                    <select id="profFacultyBuilding" class="form-control" onchange="updateProfilePreview()"></select>
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="profOfficeNumber">Office Number *</label>
+                    <input type="text" id="profOfficeNumber" class="form-control" placeholder="e.g. Estate-01" oninput="updateProfilePreview()">
+                  </div>
+                </div>
+              </div>
+
+              <div id="profileErrBox" class="field-error" style="margin-bottom: 0.75rem;"></div>
+
+              <button type="submit" id="saveProfileBtn" class="btn btn-tomato">💾 Save Profile &amp; Default Location</button>
+            </form>
+          </div>
+        </div>
+
+        <div>
+          <div class="card glass-panel-teal">
+            <h3 style="font-size: 1.05rem; margin-bottom: 0.5rem;">✨ Auto-Fill Live Preview</h3>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.95rem;">
+              When you open <strong>Submit Complaint</strong> or <strong>Submit via Image</strong>, your target location will automatically populate as:
+            </p>
+            <div class="glass-inset" style="border-style: dashed; border-color: rgba(13,148,136,0.45);">
+              <span class="badge badge-default-loc" style="margin-bottom: 0.45rem;">✓ Saved Default</span>
+              <div id="profileLivePreviewText" style="font-size: 1rem; font-weight: 800; color: var(--text-main);">--</div>
+            </div>
+            <p style="font-size: 0.78rem; color: var(--text-dim); margin-top: 0.85rem;">
+              You can still override the building or room on any individual complaint without altering your saved default here.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 24/7 AI Chatbot Floating Trigger -->
+  <div class="chat-widget-fab" onclick="toggleChatDrawer()" title="Open 24/7 AI Concierge">💬</div>
+
+  <!-- 24/7 AI Chatbot Drawer -->
+  <div id="chatDrawer" class="chat-drawer hidden">
+    <div class="chat-header">
+      <div style="display: flex; align-items: center; gap: 0.65rem;">
+        <span style="font-size: 1.3rem;">🤖</span>
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.4rem;">
+            <span style="font-weight: 850; font-size: 0.98rem; color: #ffffff;">GIKFix Concierge</span>
+            <span id="activeModelBadge" style="background: rgba(255,255,255,0.22); font-size: 0.68rem; padding: 2px 7px; border-radius: 9999px; font-weight: 800; color: #ffffff;">Gemini 3.8 Flash</span>
+          </div>
+          <div id="agentStatusSubtitle" style="font-size: 0.72rem; color: #7dd3fc; font-weight: 700;">● Multiturn Maintenance Agent</div>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.45rem;">
+        <button style="background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3); color: #ffffff; font-size: 0.78rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; cursor: pointer;" onclick="toggleGeminiSettings()" title="Configure Gemini API Key">🔑 Key</button>
+        <button style="background: transparent; border: none; color: #ffffff; font-size: 1.3rem; cursor: pointer;" onclick="toggleChatDrawer(false)">✕</button>
+      </div>
+    </div>
+
+    <div id="geminiSettingsPanel" style="display: none; background: var(--bg-subtle); padding: 0.85rem 1rem; border-bottom: 1.5px solid var(--border-subtle); font-size: 0.82rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+        <span style="font-weight: 750;">🔑 Google Gemini API Key</span>
+        <span id="geminiKeyStatusBadge" class="badge badge-low" style="font-size: 0.68rem;">Checking...</span>
+      </div>
+      <div style="display: flex; gap: 0.45rem;">
+        <input type="password" id="geminiApiKeyInput" class="form-control" style="font-size: 0.8rem; padding: 0.4rem 0.65rem;" placeholder="Paste AI Studio Key (AIzaSy...)">
+        <button class="btn btn-primary btn-sm" onclick="saveGeminiKey()">Save</button>
+      </div>
+      <div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 0.35rem;">
+        Admin-only setting. Get a key from <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color: var(--teal); font-weight: 700; text-decoration: underline;">Google AI Studio</a>.
+      </div>
+    </div>
+
+    <div id="chatMessages" class="chat-messages">
+      <div class="chat-msg bot">
+        Hello! I'm your GIKFix Campus Maintenance Concierge, powered by <strong>Gemini 3.8 Flash</strong>.
+        <br><br>
+        Ask me for instant troubleshooting (Wi-Fi, geyser pilot light, tripped breaker), check a ticket status, or click <strong>📷</strong> to upload a photo for automatic <strong>YOLO → VisionTriageSubAgent</strong> analysis!
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 0.45rem; padding: 0.55rem 0.85rem; background: var(--bg-subtle); overflow-x: auto; border-top: 1px solid var(--border-subtle);">
+      <button class="btn btn-secondary btn-sm" style="font-size: 0.74rem; white-space: nowrap;" onclick="sendQuickChat('How do I connect to eduroam Wi-Fi?')">📶 Wi-Fi</button>
+      <button class="btn btn-secondary btn-sm" style="font-size: 0.74rem; white-space: nowrap;" onclick="sendQuickChat('My room light tripped after turning on kettle')">⚡ Power Tripped</button>
+      <button class="btn btn-secondary btn-sm" style="font-size: 0.74rem; white-space: nowrap;" onclick="sendQuickChat('Geyser hot water is cold this morning')">🔥 Geyser</button>
+      <button class="btn btn-secondary btn-sm" style="font-size: 0.74rem; white-space: nowrap;" onclick="sendQuickChat('I lost my hostel room key')">🔑 Lost Key</button>
+    </div>
+
+    <div id="chatPendingImage" class="chat-pending-image" style="display: none;">
+      <img id="chatPendingThumb" src="" alt="Pending upload">
+      <span id="chatPendingName" style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">image.png</span>
+      <button type="button" style="background: transparent; border: none; color: var(--danger); font-weight: 800; cursor: pointer;" onclick="clearChatImage()">✕</button>
+    </div>
+
+    <div class="chat-input-bar">
+      <input type="file" id="chatImageInput" accept="image/*" style="display: none;" onchange="handleChatImageSelected(this)">
+      <button type="button" class="chat-attach-btn" title="Attach image (auto-runs YOLO → Gemini 3.8 Flash triage)" onclick="document.getElementById('chatImageInput').click()">📷</button>
+      <input type="text" id="chatInput" class="form-control" placeholder="Ask troubleshooting or attach a photo..." onkeydown="if(event.key==='Enter') sendChatMessage()">
+      <button class="btn btn-tomato" onclick="sendChatMessage()">Send</button>
+    </div>
+  </div>
+
+  <!-- Slide-Over Ticket Detail & Audit Trail Drawer -->
+  <div id="ticketDrawer" class="drawer-overlay" onclick="if(event.target === this) closeTicketModal()">
+    <div class="drawer-panel" onclick="event.stopPropagation()">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.9rem;">
+        <div>
+          <span id="modalTicketCode" class="ticket-code">GIK-2026-0001</span>
+          <h2 id="modalTicketTitle" style="font-size: 1.25rem; margin-top: 0.25rem;">Ticket Title</h2>
+        </div>
+        <button style="background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 0.3rem 0.6rem; color: var(--text-muted); font-size: 1.15rem; cursor: pointer;" onclick="closeTicketModal()">✕</button>
+      </div>
+
+      <div style="display: flex; gap: 0.45rem; margin-bottom: 1.1rem; flex-wrap: wrap;">
+        <span id="modalPriorityBadge" class="badge badge-critical">Critical</span>
+        <span id="modalStatusBadge" class="badge status-Submitted">Submitted</span>
+        <span id="modalDeptBadge" class="badge badge-dept">Electrical</span>
+        <span id="modalLocSourceBadge" class="badge badge-default-loc">✓ Saved Default</span>
+        <span id="modalModeBadge" class="badge badge-image-mode" style="display: none;">📷 Image</span>
+      </div>
+
+      <!-- Attached Photo Evidence (if present) -->
+      <div id="modalPhotoBox" style="display: none; margin-bottom: 1.1rem; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-strong); background: #0b1120;">
+        <img id="modalPhotoImg" src="" alt="Attached complaint photo" style="width: 100%; max-height: 240px; object-fit: contain; display: block;">
+      </div>
+
+      <div class="glass-inset" style="margin-bottom: 1.15rem;">
+        <div style="font-size: 0.73rem; color: var(--primary-text); margin-bottom: 0.3rem; font-weight: 780; text-transform: uppercase; letter-spacing: 0.04em;">Description</div>
+        <p id="modalTicketDesc" style="font-size: 0.9rem; line-height: 1.55; white-space: pre-line;"></p>
+        <div style="margin-top: 0.85rem; padding-top: 0.72rem; border-top: 1px solid var(--border-subtle); font-size: 0.82rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 0.35rem;">
+          <div>📍 Target Location: <strong id="modalTicketLoc" style="color: var(--text-main);">--</strong></div>
+          <div>🏷️ Category &amp; Area: <strong id="modalTicketCategory" style="color: var(--text-main);">--</strong></div>
+          <div>👤 Reported by: <strong id="modalTicketReporter" style="color: var(--text-main);">--</strong></div>
+        </div>
+      </div>
+
+      <div id="modalAssignedWorkerBox" class="auth-loc-panel student-tint" style="margin-bottom: 1.15rem;">
+        <div style="font-size: 0.73rem; color: var(--teal); font-weight: 780; text-transform: uppercase; letter-spacing: 0.04em;">Assigned Technician</div>
+        <div id="modalAssignedWorkerName" style="font-size: 0.94rem; font-weight: 750;">--</div>
+      </div>
+
+      <h3 style="font-size: 1rem; margin-bottom: 0.55rem; font-weight: 800;">Ticket Life Cycle &amp; Audit Trail</h3>
+      <div id="modalAuditTimeline" class="timeline"></div>
+
+      <div id="modalActionsBar" style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: auto; border-top: 1px solid var(--border-subtle); padding-top: 1rem;"></div>
+    </div>
+  </div>
+
+  <!-- Feedback Rating Modal -->
+  <div id="feedbackModal" class="modal-overlay" style="display: none;" onclick="closeModal(event)">
+    <div class="modal-content" style="max-width: 500px;" onclick="event.stopPropagation()">
+      <h3 style="font-size: 1.25rem; margin-bottom: 0.5rem;">Rate Maintenance Resolution</h3>
+      <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.15rem;">
+        Please rate the timeliness and quality of the repair performed by GIKI Estate technicians.
+      </p>
+
+      <div class="form-group" style="text-align: center;">
+        <div class="rating-stars" id="starRating">
+          <span onclick="setRating(1)">★</span>
+          <span onclick="setRating(2)">★</span>
+          <span onclick="setRating(3)">★</span>
+          <span onclick="setRating(4)">★</span>
+          <span onclick="setRating(5)">★</span>
+        </div>
+        <div id="ratingText" style="font-size: 0.9rem; color: var(--teal); font-weight: 750; margin-top: 0.35rem;">5 Stars - Excellent!</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Comments &amp; Verification Notes</label>
+        <textarea id="feedbackComment" class="form-control" rows="3" placeholder="Confirm that issue was fixed..."></textarea>
+      </div>
+
+      <div style="display: flex; gap: 0.85rem;">
+        <button class="btn btn-tomato" style="flex: 1;" onclick="submitTicketFeedback()">Submit &amp; Close Ticket</button>
+        <button class="btn btn-secondary" onclick="closeFeedbackModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
